@@ -1,0 +1,18 @@
+.lab{grid-column:1/-1;padding:18px 20px}
+.labHead,.labTools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.labHead{justify-content:space-between}
+.labHead h2 i{color:#b3a4ff}
+.labTools select{width:92px;padding:7px 10px}
+#labRun{background:#b8acf9;color:#130e24;padding:9px 15px;font-weight:650}
+.lab p,.lab details{margin-top:9px;color:#aeb9c7}
+#labStatus{font-size:14px}
+#labModels{color:#f4ca83}
+.labMetrics{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:15px 0}
+.labMetrics div{border:1px solid var(--border);border-radius:10px;padding:14px;background:#171b24}
+.labMetrics span{display:block;color:#acb6c3;font-size:13px}
+.labMetrics b{font-size:21px}
+.labChoice{background:#242038;color:#dbd1ff}
+.labScroll{overflow:auto}
+.lab summary{cursor:pointer;color:#c8bdff}
+#labNote{color:#d2c8ff}
+@media(max-width:780px){.lab{order:2;padding:14px}.labMetrics{grid-template-columns:1fr 1fr}.labMetrics div:first-child{grid-column:1/-1}.labTools{gap:7px}.labTools select{width:75px}.labTools #labRun{font-size:14px}.labMetrics b{font-size:17px}}

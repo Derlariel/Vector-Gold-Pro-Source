@@ -1,0 +1,42 @@
+name: Model Lab
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ml-*.mjs'
+      - 'ml-train.py'
+      - 'requirements-ml.txt'
+      - 'dist/*.js'
+      - 'dist/index.html'
+      - 'server.mjs'
+      - '.github/workflows/model-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-checks:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11'
+      - name: Run local tests without market credentials
+        shell: pwsh
+        run: |
+          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs') {
+            node $file
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Install optional CPU models
+        run: |
+          python -m venv .venv-ml
+          .\.venv-ml\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-ml.txt
+      - name: Train both models on synthetic bars
+        run: node ml-smoke.mjs

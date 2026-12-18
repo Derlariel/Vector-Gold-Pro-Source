@@ -5,3 +5,8 @@ node_modules/
 Vector-XAUUSD-forward-*.csv
 Vector-MT5-Forward-*.csv
 Vector-paper.csv
+.venv-ml/
+__pycache__/
+*.pyc
+Vector-ML-*.csv
+ml-snapshot*.json

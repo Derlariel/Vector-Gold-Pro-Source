@@ -2,7 +2,7 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0d12"><title>Vector • Free Edition</title>
 <link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="journal.css"><link rel="icon" href="data:,">
-</head><body>
+<link rel="stylesheet" href="lab.css"></head><body>
 <header><div class="brand"><svg width="35" height="34" viewBox="0 0 38 34"><path fill="currentColor" d="M0 3h9l10 19 10-19h9L21 33h-5z"/><path d="M13 3h12l-6 11z" fill="currentColor"/></svg>Vector</div>
 <nav><button class="active" id="home"><i data-i="grid"></i>เทอร์มินัล</button><button id="test"><i data-i="flask"></i>ทดสอบย้อนหลัง</button><button id="history"><i data-i="clock"></i>ประวัติคำสั่ง</button></nav>
 <div class="tools"><button id="mtDemo" class="mtbutton">MT5 Demo</button><button id="feed" class="chip"><b class="dot"></b><span id="status">ข้อมูลจำลอง</span><i data-i="down"></i></button><button id="settings" title="ตั้งค่าความเสี่ยง"><i data-i="gear"></i></button><div class="avatar">KP</div></div></header>
@@ -48,6 +48,25 @@
 </section>
 <section class="bot"><div class="split"><h2><i data-i="bot"></i>Auto Trade</h2><button id="auto" role="switch" aria-label="เปิดปิด Auto Trade" aria-checked="false"><b></b></button></div><div id="botdesc"></div><button id="risk" class="split"><span>ความเสี่ยงต่อคำสั่ง</span><b id="riskval"></b><i data-i="right"></i></button></section>
 </aside>
+<section class="lab">
+ <div class="labHead"><h2><i data-i="flask"></i>Model Lab <small>XAU/USD</small></h2>
+ <div class="labTools"><select id="labTF" aria-label="กรอบเวลาสำหรับฝึกโมเดล"><option value="1">1m</option><option selected value="5">5m</option><option value="15">15m</option><option value="60">1h</option></select>
+ <button id="labRun">เริ่มเปรียบเทียบ</button><button id="labExport" disabled><i data-i="download"></i>CSV</button></div></div>
+ <p id="labStatus" role="status">เชื่อม MT5 Demo เพื่อวัดว่าราคาปิดอีก 6 แท่งจะสูงขึ้นหรือไม่ ผลใช้เพื่อทดสอบเท่านั้น</p>
+ <div id="labSummary" hidden>
+  <p id="labModels"></p><p id="labWindow"></p>
+  <div class="labMetrics"><div><span>โมเดลที่เลือกจากช่วงตรวจสอบ</span><b id="labWinner"></b></div>
+  <div><span>Brier ชุดทดสอบ · ต่ำดีกว่า</span><b id="labBrier"></b></div>
+  <div><span>Balanced accuracy</span><b id="labAccuracy"></b></div></div>
+  <div class="labScroll"><table><thead><tr><th>โมเดล</th><th>Brier ตรวจสอบ</th><th>Brier ทดสอบ</th><th>Accuracy</th><th>Balanced</th><th>ครั้ง</th><th>สุทธิ / oz</th><th>ขาดทุนจากจุดสูงสุด / oz</th></tr></thead><tbody id="labBody"></tbody></table></div>
+  <p id="labNote"></p><p id="foldInfo" class="mini"></p>
+ </div>
+ <details><summary>วิธีอ่านผลและเปิดใช้ XGBoost / LightGBM</summary>
+  <p>เริ่มฝึกจาก 50% แรก ตรวจสองช่วง 15% และกัน 20% ท้ายไว้ทดสอบ ตัดตัวอย่างที่ช่วงผลลัพธ์ทับรอบถัดไป Brier วัดความคลาดเคลื่อนของความน่าจะเป็น ส่วน Balanced เฉลี่ยความแม่นของฝั่งขึ้นและไม่ขึ้น ผลแต่ละแท่งมีช่วงเวลาทับกัน</p>
+  <p>จำลอง 1 oz เมื่อคะแนนขึ้น ≥ 60% หรือ ≤ 40% เข้าแท่งถัดไป ปิดที่แท่งที่ 6 ไม่เปิดซ้อน หัก Spread ล่าสุดคงที่ ไม่มี SL/TP ข่าว Swap หรือค่าคอมมิชชัน ตัวเลขนี้ใช้เปรียบเทียบโมเดลแยกจากกลยุทธ์ Auto Trade เครื่องหมาย — หมายถึงไม่มีเทรดหรือข้อมูลไม่พอ</p>
+  <p>เปิด Setup-ML.cmd จากโฟลเดอร์โปรเจกต์เพื่อติดตั้งโมเดลเสริมฟรี จากนั้นกดเริ่มเปรียบเทียบอีกครั้ง ข้อมูลราคาอยู่ในเครื่อง ผลในอดีตไม่รับประกันผลครั้งต่อไป</p>
+ </details>
+</section>
 <section class="forwardPanel">
  <div class="split trialHead"><h2><i data-i="trend"></i>ทดสอบสด · XAU/USD <small>Forward Test</small></h2>
  <div class="row"><button id="trialCSV" title="ดาวน์โหลดบันทึกการตัดสินใจ"><i data-i="download"></i>CSV</button><button id="trialGo">เชื่อม MT5 Demo</button></div></div>
@@ -65,4 +84,4 @@
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
 <script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
-</body></html>
+<script src="lab.js"></script></body></html>
