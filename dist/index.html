@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0d12"><title>Vector • Gold Pro</title>
+<link rel="stylesheet" href="desk.css"><link rel="icon" href="data:,">
+</head><body>
+<header><div class="brand"><svg width="35" height="34" viewBox="0 0 38 34"><path fill="currentColor" d="M0 3h9l10 19 10-19h9L21 33h-5z"/><path d="M13 3h12l-6 11z" fill="currentColor"/></svg>Vector</div>
+<nav><button class="active" id="home"><i data-i="grid"></i>เทอร์มินัล</button><button id="test"><i data-i="flask"></i>ทดสอบย้อนหลัง</button><button id="history"><i data-i="clock"></i>ประวัติคำสั่ง</button></nav>
+<div class="tools"><button id="feed" class="chip"><b class="dot"></b><span id="status">ข้อมูลจำลอง</span><i data-i="down"></i></button><button id="settings" title="ตั้งค่าความเสี่ยง"><i data-i="gear"></i></button><div class="avatar">KP</div></div></header>
+<main>
+<section id="marginPanel" hidden></section>
+<aside>
+<section class="watch"><div class="title"><h2>Watchlist <small id="nw"></small></h2><button id="add" class="square" title="เพิ่มสินทรัพย์"><i data-i="plus"></i></button></div>
+<div class="micro split"><span>สัญลักษณ์</span><span id="changeTitle">ราคา / % 6ชม.30น.</span></div>
+<div id="list"></div></section>
+<section class="wallet"><div class="split"><h3><i data-i="wallet"></i>พอร์ตจำลอง</h3><span class="sub">USD</span></div><strong id="equity"></strong><div class="split"><span>กำไร / ขาดทุน</span><b id="pnl"></b></div><div class="split"><span>เงินสดพร้อมใช้</span><b id="cash"></b></div></section>
+</aside>
+<article>
+<section class="chart" id="chart"><div class="chartHead">
+<div class="ticker"><span id="badge"></span><div><div class="row"><h1 id="sym"></h1><span id="company" class="muted"></span></div>
+<div class="row quotes"><strong id="price"></strong><span id="chg"></span></div></div></div>
+<div class="row chartButtons"><button id="ind" title="ตัวชี้วัด"><i data-i="fx"></i>Indicators</button><button id="expand" title="ขยายกราฟ"><i data-i="expand"></i></button></div>
+</div>
+<div class="toolbar split"><div class="row" id="tf"><button data-m="1">1m</button><button class="selected" data-m="5">5m</button><button data-m="15">15m</button><button data-m="60">1h</button><span class="sep"></span><button class="selected" id="candles" title="แท่งเทียน"><i data-i="candle"></i></button><button id="line" title="กราฟเส้น"><i data-i="trend"></i></button></div>
+<div id="legend" class="row"></div></div>
+<div class="plot" id="plot"><canvas id="graph"></canvas><div id="hover" hidden></div><div id="empty" hidden></div></div>
+</section>
+<section class="analysis"><div class="split"><h2><i data-i="spark"></i>แผนการเทรด AI <span id="signal"></span></h2><button class="more" id="details">ดูการวิเคราะห์ <i data-i="right"></i></button></div>
+<div id="levels"></div><div id="reason"></div></section>
+<section id="calendar">
+ <div class="split"><h2><i data-i="clock"></i>ข่าวเศรษฐกิจสหรัฐฯ</h2><button id="openNews">วิเคราะห์ข่าว <i data-i="right"></i></button></div>
+ <div id="eventState"></div><div id="eventRows"></div>
+ </section></article>
+<aside class="right">
+<section class="ticket"><div class="title"><h2>ส่งคำสั่งซื้อขาย</h2><span class="paper"><i data-i="layers"></i>Paper</span></div>
+<div id="spec" hidden><div class="triplet"><div><label for="contract">oz / Lot</label><select id="contract"><option>100</option><option>10</option><option>1</option></select></div>
+ <div><label for="leverage">Leverage</label><select id="leverage"><option value="1">1:1</option><option value="2">1:2</option><option value="5">1:5</option><option value="10">1:10</option><option value="20">1:20</option><option value="50">1:50</option><option value="100">1:100</option></select></div>
+ <div><label for="spread">Spread $</label><input type="number" id="spread" step="0.01" min="0" max="50" value="0.30"></div></div></div>
+ <div class="sides"><button id="buy" class="buy on">ซื้อ / Buy</button><button class="sell" id="sell">ขาย / Sell</button></div>
+<div id="buyform">
+<label>ประเภทคำสั่ง</label><div class="select"><select id="kind"><option value="market">Market</option><option value="limit">Limit</option></select><i data-i="down"></i></div>
+<div id="limitgroup" hidden><label>ราคา Limit (USD)</label><input id="limit" type="number" step=".01" min=".01"></div>
+<div class="split"><label id="qtyLabel" for="qty">จำนวนหุ้น</label><button class="link" id="use">ใช้แผน AI</button></div>
+<div class="inputRow"><button id="minus" title="ลดจำนวน"><i data-i="minus"></i></button><input id="qty" type="number" min="1" step="1"><button id="plus" title="เพิ่มจำนวน"><i data-i="plus"></i></button></div>
+<div class="mini goldnote" id="ozInfo" hidden></div><div class="dual"><div><label for="sl"><b class="dot red"></b>Stop Loss</label><input type="number" step=".01" id="sl" min=".01"></div><div><label for="tp"><b class="dot green"></b>Take Profit</label><input type="number" step=".01" id="tp" min=".01"></div></div>
+<div id="costs"></div></div><div id="sellform" hidden></div>
+<div id="error"></div><button class="primary" id="send"></button>
+</section>
+<section class="bot"><div class="split"><h2><i data-i="bot"></i>Auto Trade</h2><button id="auto" role="switch" aria-label="เปิดปิด Auto Trade" aria-checked="false"><b></b></button></div><div id="botdesc"></div><button id="risk" class="split"><span>ความเสี่ยงต่อคำสั่ง</span><b id="riskval"></b><i data-i="right"></i></button></section>
+</aside>
+<section class="ledger"><div class="split"><div id="tabs" class="row"><button class="tab active" data-tab="positions">สถานะเปิด <small id="np">0</small></button><button class="tab" data-tab="pending">รอจับคู่ <small id="nl">0</small></button><button class="tab" data-tab="log">ประวัติ</button></div><button id="export" title="ส่งออกประวัติ CSV"><i data-i="download"></i>CSV</button></div><div id="table"></div></section>
+</main>
+<dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
+<script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="gold.js"></script><script src="pro.js"></script>
+</body></html>
