@@ -2,7 +2,7 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0d12"><title>Vector • Free Edition</title>
 <link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="journal.css"><link rel="icon" href="data:,">
-<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="strategy.css"></head><body>
+<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="strategy.css"><link rel="stylesheet" href="decision.css"></head><body>
 <header><div class="brand"><svg width="35" height="34" viewBox="0 0 38 34"><path fill="currentColor" d="M0 3h9l10 19 10-19h9L21 33h-5z"/><path d="M13 3h12l-6 11z" fill="currentColor"/></svg>Vector</div>
 <nav><button class="active" id="home"><i data-i="grid"></i>เทอร์มินัล</button><button id="test"><i data-i="flask"></i>ทดสอบย้อนหลัง</button><button id="history"><i data-i="clock"></i>ประวัติคำสั่ง</button></nav>
 <div class="tools"><button id="mtDemo" class="mtbutton">MT5 Demo</button><button id="feed" class="chip"><b class="dot"></b><span id="status">ข้อมูลจำลอง</span><i data-i="down"></i></button><button id="settings" title="ตั้งค่าความเสี่ยง"><i data-i="gear"></i></button><div class="avatar">KP</div></div></header>
@@ -54,6 +54,36 @@
 </section>
 <section class="bot"><div class="split"><h2><i data-i="bot"></i>Auto Trade</h2><button id="auto" role="switch" aria-label="เปิดปิด Auto Trade" aria-checked="false"><b></b></button></div><div id="botdesc"></div><div id="lossStatus" class="mini"></div><button id="risk" class="split"><span>ความเสี่ยงต่อคำสั่ง</span><b id="riskval"></b><i data-i="right"></i></button></section>
 </aside>
+<section class="lab decision">
+ <div class="labHead"><h2><i data-i="spark"></i>Live AI <small>XAU/USD · Demo</small></h2>
+  <div class="labTools"><select id="aiTF" aria-label="กรอบเวลา Live AI"><option value="1">1m</option><option value="5" selected>5m</option><option value="15">15m</option></select>
+   <button id="aiGo">เชื่อม MT5 Demo</button><button id="aiExport" disabled><i data-i="download"></i>CSV</button></div>
+ </div>
+ <div class="aiColumns">
+  <div class="aiPlan">
+   <div class="aiTitle"><strong id="aiSide">WAIT</strong><span id="aiStatus" role="status">รอฟีด MT5 Demo</span></div>
+   <div id="aiScores"><div>Logistic<b id="aiLR">—</b></div><div>XGBoost<b id="aiXGB">—</b></div><div>LightGBM<b id="aiLGB">—</b></div><div>Ensemble<b id="aiAvg">—</b></div></div>
+   <p id="aiReason"></p>
+   <div id="aiLevels"><div>ราคาเข้า<b id="aiEntry">—</b></div><div>Stop Loss<b id="aiSL">—</b></div><div>Take Profit<b id="aiTP">—</b></div></div>
+   <p id="aiSummary"></p>
+  </div>
+  <div class="aiBudget">
+   <h3>ตรวจงบเงินบาท <small>Buy · 0.01 lot</small></h3>
+   <div class="aiInputs"><label>ทุน (บาท)<input id="aiTHB" type="number" min="0.01" max="100000000" step=".01" value="300"></label><label>บาท / USD<input id="aiFX" type="number" min="0.01" step="0.0001" max="1000" value="34.06"></label><label>เสี่ยงต่อครั้ง (%)<input id="aiRisk" type="number" min="0.01" max="100" step=".01" value="1"></label></div>
+   <div id="aiFunds"></div>
+   <strong id="aiCheck"></strong><p id="aiBasis"></p>
+  </div>
+ </div>
+ <details><summary id="aiLogTitle">บันทึก Forward Test</summary>
+  <div class="labScroll" id="aiHistory"></div>
+  <p>เมื่อเชื่อม MT5 Demo ระบบติดตามกรอบที่เลือกและบันทึกผลแยกจากพอร์ตหลัก เก็บ 500 รายการล่าสุดในเบราว์เซอร์ ติดตามราคาเมื่อเปิดหน้าเท่านั้น หากหยุดหรือขาดการเชื่อมต่อ รายการค้างจะไม่นับผล</p>
+ </details>
+ <details><summary>วิธีอ่านสัญญาณและคำนวณงบ</summary>
+  <p>คะแนนคือโอกาสขึ้นที่โมเดลประเมินใน 6 แท่งถัดไป ใช้กรอบที่ใหญ่กว่าหนึ่งระดับยืนยัน กำหนด Buy ที่ 60% ขึ้นไป และ Sell ที่ 40% ลงมา ต้องมีอย่างน้อย 2 โมเดลเห็นตรงกัน พักเมื่อมีข่าวสำคัญในปฏิทินหรือข้อมูลไม่พร้อม</p>
+  <p>จำลอง 1 oz ที่ Bid/Ask หลังได้ผล วาง SL ห่าง 1.6 ATR และ TP สองเท่าของระยะ SL ปิดภายใน 6 แท่งตามราคาที่ได้รับ พักเมื่อขาดทุนสุทธิ $25 ต่อวันหรือแพ้ติดกัน 3 ครั้งตามเวลาไทย ไม่รวมค่าคอมฯ Swap หรือ Slippage เพิ่มเติม</p>
+  <p>เครื่องคำนวณแยกจาก Forward Test และ Auto Trade ใช้ 0.01 lot ตามขั้นของ Vector คิดมาร์จินจากราคา Ask × จำนวนออนซ์ ÷ เลเวอเรจ ค่าเริ่มต้น 34.06 บาทต่อดอลลาร์อ้างอิง ธปท. 18 ธ.ค. 2569 ปรับเองได้ จำนวนเงินนี้เป็นเพียงประมาณการ ต้องตรวจขั้นต่ำและมาร์จินของโบรกเกอร์อีกครั้ง</p>
+ </details>
+</section>
 <section class="lab">
  <div class="labHead"><h2><i data-i="flask"></i>Model Lab <small>XAU/USD</small></h2>
  <div class="labTools"><select id="labTF" aria-label="กรอบเวลาสำหรับฝึกโมเดล"><option value="1">1m</option><option selected value="5">5m</option><option value="15">15m</option><option value="60">1h</option></select>
@@ -128,4 +158,4 @@
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
 <script src="guard.js"></script><script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
-<script src="lab.js"></script><script src="strategy.js"></script></body></html>
+<script src="lab.js"></script><script src="strategy.js"></script><script src="decision-core.js"></script><script src="decision.js"></script></body></html>

@@ -12,6 +12,7 @@ Vector-ML-*.csv
 Vector-Structure-*.csv
 Vector-Strategy-*.csv
 Vector-Ensemble-*.csv
+Vector-Decision-*.csv
 XAUUSD*.csv
 *.hc
 ml-snapshot*.json

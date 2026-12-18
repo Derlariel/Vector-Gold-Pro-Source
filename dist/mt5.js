@@ -11,7 +11,7 @@ const diagnosis={
 }
 function statusMT(code){
  mtState=code;why=diagnosis[code]||''
- if(code){online=false;bot=null;endJournal(why);showJournal();$('status').textContent='MT5 · รอราคา';$('feed').classList.remove('live')}
+ if(code){window.DecisionPanel?.offline();online=false;bot=null;endJournal(why);showJournal();$('status').textContent='MT5 · รอราคา';$('feed').classList.remove('live')}
  $('mtHint').hidden=false
  $('mtHint').textContent=why||('MT5 Demo · '+lastQuote.symbol+' · Bid '+num(lastQuote.bid)+' / Ask '+num(lastQuote.ask)+' · '+time(lastQuote.t)+' ICT · สัญญา Demo '+lastQuote.contract+' oz/lot · ส่งคำสั่งจำลองใน Vector เท่านั้น')
 }
@@ -39,6 +39,7 @@ function applyMT(q){
  statusMT('')
  processTick(GOLD,q.mid,q.t,0,previousBar)
  onQuote(q)
+ window.DecisionPanel?.quote(q)
  if(first)showJournal()
  render(first&&sym===GOLD)
  return true

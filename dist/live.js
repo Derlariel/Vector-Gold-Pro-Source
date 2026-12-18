@@ -2,6 +2,7 @@
 let socket=null,credentials=null,epoch=0,proxy=false,newsTimer,why='',lastPaint=0
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost'
 function resetFeed(useLive,useGold=false){
+ window.DecisionPanel?.offline()
  endJournal('เปลี่ยนแหล่งราคา')
  persist();epoch++;clearInterval(newsTimer);socket?.close();socket=null;online=false;bot=null
  goldMode=useLive&&useGold;lastQuote=null;$('mtHint').hidden=true
