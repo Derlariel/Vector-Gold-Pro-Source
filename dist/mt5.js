@@ -11,7 +11,7 @@ const diagnosis={
 }
 function statusMT(code){
  mtState=code;why=diagnosis[code]||''
- if(code){online=false;bot=null;$('status').textContent='MT5 · รอราคา';$('feed').classList.remove('live')}
+ if(code){online=false;bot=null;endJournal(why);showJournal();$('status').textContent='MT5 · รอราคา';$('feed').classList.remove('live')}
  $('mtHint').hidden=false
  $('mtHint').textContent=why||('MT5 Demo · '+lastQuote.symbol+' · Bid '+num(lastQuote.bid)+' / Ask '+num(lastQuote.ask)+' · '+time(lastQuote.t)+' ICT · สัญญา Demo '+lastQuote.contract+' oz/lot · ส่งคำสั่งจำลองใน Vector เท่านั้น')
 }
@@ -19,8 +19,11 @@ function applyMT(q){
  if(q.error){statusMT(q.error);render();return false}
  if(lastQuote&&(q.session!==lastQuote.session||q.symbol!==lastQuote.symbol)){socket?.close();statusMT('SESSION');render();return false}
  if(!q.symbol||!Number.isSafeInteger(q.t)||!Number.isSafeInteger(q.bid)||!Number.isSafeInteger(q.ask)||q.ask<q.bid||q.bid<=0||q.mid!==q.bid+Math.floor((q.ask-q.bid)/2)){statusMT('INVALID');render();return false}
- if(lastQuote&&q.t<lastQuote.t)return false
- const first=!online
+ if(lastQuote&&q.t<lastQuote.t){
+  if(Date.now()-lastQuote.t>=90000){statusMT('STALE');render()}
+  return false
+ }
+ const first=!online,previousBar=data[GOLD]?.at(-1)?.t
  const spread=q.ask-q.bid
  if(q.bars?.length){
   const half=Math.floor(spread/2)
@@ -34,7 +37,9 @@ function applyMT(q){
  online=true;fresh[GOLD]=q.t
  for(const open of [ac.positions[GOLD],ac.pending[GOLD]])if(open)open.spread=spread
  statusMT('')
- processTick(GOLD,q.mid,q.t,0)
+ processTick(GOLD,q.mid,q.t,0,previousBar)
+ onQuote(q)
+ if(first)showJournal()
  render(first&&sym===GOLD)
  return true
 }

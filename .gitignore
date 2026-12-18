@@ -2,3 +2,6 @@
 .env.*
 node_modules/
 *.log
+Vector-XAUUSD-forward-*.csv
+Vector-MT5-Forward-*.csv
+Vector-paper.csv

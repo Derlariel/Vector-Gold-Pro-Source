@@ -93,9 +93,31 @@ assert(run('ready(GOLD)'));assert.equal(run('price(GOLD)'),370227)
 assert.equal(run('configOnly().spread'),35)
 assert.equal(run("price('NVDA')"),0)
 assert.equal(el('spread').disabled,true)
+el('trialGo').onclick()
+el('trialConfirm').onclick()
+assert(run('running()'))
+assert.equal(run('journal.tracks.length'),4)
+const priorAccount=run('JSON.stringify(ac)')
+const snap={...frame,t:mtNow+60000,bars:Array.from({length:200},(_,i)=>({...frame.bars[0],t:mtNow+(i-198)*60000}))}
+TestClock.now=()=>snap.t
+app.snap=snap
+run('applyMT(snap); applyMT(snap)')
+assert.equal(run('journal.tracks[0].checks'),1)
+assert.equal(run('JSON.stringify(ac)'),priorAccount)
+assert.equal(run('bot'),null)
+assert(el('trialTable').innerHTML.includes('WAIT'))
+// Regression: MT5 can refresh its entire file exactly on the minute boundary.
+run('bot={s:GOLD,m:1}')
+snap.t+=60000
+snap.bars.push({...frame.bars[0],t:snap.t})
+run('applyMT(snap)')
+assert.equal(run('bot.checked'),mtNow+60000)
+assert.equal(run('journal.tracks[0].checks'),2)
 run("applyMT({error:'NO_BRIDGE'})")
+assert(run('journal.ended'))
+assert.equal(run('bot'),null)
 assert(!run('ready(GOLD)'));assert(el('send').disabled)
-console.log('OK: gold form, lot precision, MT5 quote, spread, disconnect')
+console.log('OK: gold form, lot precision, MT5, isolated forward test, full bar reload and disconnect')
 run("resetFeed(false);choose(GOLD);review('CPI')")
 el('estimate0').value='0.2';el('reported0').value='0.4'
 el('estimate1').value='0.2';el('reported1').value='0.3'

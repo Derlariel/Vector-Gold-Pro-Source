@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0d12"><title>Vector • Free Edition</title>
-<link rel="stylesheet" href="desk.css"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="journal.css"><link rel="icon" href="data:,">
 </head><body>
 <header><div class="brand"><svg width="35" height="34" viewBox="0 0 38 34"><path fill="currentColor" d="M0 3h9l10 19 10-19h9L21 33h-5z"/><path d="M13 3h12l-6 11z" fill="currentColor"/></svg>Vector</div>
 <nav><button class="active" id="home"><i data-i="grid"></i>เทอร์มินัล</button><button id="test"><i data-i="flask"></i>ทดสอบย้อนหลัง</button><button id="history"><i data-i="clock"></i>ประวัติคำสั่ง</button></nav>
@@ -48,8 +48,21 @@
 </section>
 <section class="bot"><div class="split"><h2><i data-i="bot"></i>Auto Trade</h2><button id="auto" role="switch" aria-label="เปิดปิด Auto Trade" aria-checked="false"><b></b></button></div><div id="botdesc"></div><button id="risk" class="split"><span>ความเสี่ยงต่อคำสั่ง</span><b id="riskval"></b><i data-i="right"></i></button></section>
 </aside>
+<section class="forwardPanel">
+ <div class="split trialHead"><h2><i data-i="trend"></i>ทดสอบสด · XAU/USD <small>Forward Test</small></h2>
+ <div class="row"><button id="trialCSV" title="ดาวน์โหลดบันทึกการตัดสินใจ"><i data-i="download"></i>CSV</button><button id="trialGo">เชื่อม MT5 Demo</button></div></div>
+ <p id="trialInfo"></p>
+ <div id="trials" hidden>
+  <div id="trialStats"></div>
+  <div class="split trialHead"><h3>บันทึกการตัดสินใจ</h3>
+  <select id="trialFilter" aria-label="เลือกกรอบเวลา"><option value="0">ทุกกรอบเวลา</option><option value="1">1m</option><option value="5">5m</option><option value="15">15m</option><option value="60">1h</option></select></div>
+  <div id="trialTable"></div>
+  <div id="trialCount" class="mini"></div>
+  <p>ผลสุทธิรวมสถานะค้างและ Spread ตามราคาที่ได้รับ ไม่รวม Swap หรือค่าคอมมิชชัน อัตราชนะคิดจากรายการที่ปิดแล้ว พอร์ตทดสอบแยกจาก Auto Trade</p>
+ </div>
+</section>
 <section class="ledger"><div class="split"><div id="tabs" class="row"><button class="tab active" data-tab="positions">สถานะเปิด <small id="np">0</small></button><button class="tab" data-tab="pending">รอจับคู่ <small id="nl">0</small></button><button class="tab" data-tab="log">ประวัติ</button></div><button id="export" title="ส่งออกประวัติ CSV"><i data-i="download"></i>CSV</button></div><div id="table"></div></section>
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
-<script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script>
+<script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
 </body></html>

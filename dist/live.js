@@ -2,6 +2,7 @@
 let socket=null,credentials=null,epoch=0,proxy=false,newsTimer,why='',lastPaint=0
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost'
 function resetFeed(useLive,useGold=false){
+ endJournal('เปลี่ยนแหล่งราคา')
  persist();epoch++;clearInterval(newsTimer);socket?.close();socket=null;online=false;bot=null
  goldMode=useLive&&useGold;lastQuote=null;$('mtHint').hidden=true
  real=useLive;ac=read(real?(goldMode?'mt5paper':'paper'):'sim',V.account())
@@ -9,7 +10,7 @@ function resetFeed(useLive,useGold=false){
  for(const obj of [data,fresh,news,seenTick])for(const k of Object.keys(obj))delete obj[k]
  if(!real){symbols.forEach(initDemo);credentials=null;why=''}
  $('feed').classList.remove('live');$('status').textContent=real?'กำลังเชื่อมต่อ':'ข้อมูลจำลอง'
- choose(sym)
+ choose(sym);showJournal()
 }
 async function query(s,type){
  const url=type==='bars'?'/v2/stocks/'+s+'/bars?timeframe=1Min&feed=iex&sort=desc&limit=8500&start='+new Date(Date.now()-50*86400000).toISOString():'/v1beta1/news?symbols='+s+'&sort=desc&limit=8&start='+new Date(Date.now()-3*86400000).toISOString()

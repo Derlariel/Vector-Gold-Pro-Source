@@ -215,13 +215,13 @@ function runBot(s){
 $('auto').onclick=()=>{
  if(bot){bot=null;render();return toast('หยุด Auto Trade แล้ว • คง SL/TP เดิม')}
  if(!currentPlan||!ready(sym))return toast('รอข้อมูลสดและแท่งปิดอย่างน้อย 90 แท่ง')
- modal('เปิด Auto Trade จำลอง',stat('สินทรัพย์และกรอบเวลา',sym+' · '+tf+' นาที')+stat('งบเสี่ยงต่อออเดอร์',bps/100+'%')+stat('แผนล่าสุด',action(currentPlan))+'<p>AI อาจเปิด Long หรือ Short ทองทันที หรือซื้อหุ้นและประเมินอีกครั้งเมื่อแท่งปิด ระบบขายตามสัญญาณเฉพาะสถานะที่ AI เปิด ทำงานตอนเปิดหน้านี้และได้รับข้อมูลเท่านั้น การปิดหน้านี้จะหยุดการเฝ้า SL/TP ด้วย</p><button id="enable" class="primary">เปิดใช้งานจำลอง</button>')
+ modal('เปิด Auto Trade จำลอง',stat('สินทรัพย์และกรอบเวลา',sym+' · '+tf+' นาที')+stat('งบเสี่ยงต่อออเดอร์',bps/100+'%')+stat('แผนล่าสุด',action(currentPlan))+'<p>สำหรับทอง คุณสามารถใช้แผงทดสอบสดด้านล่างเพื่อบันทึกสัญญาณโดยไม่เปลี่ยนพอร์ตหลักได้</p><p>AI อาจเปิด Long หรือ Short ทองทันที หรือซื้อหุ้นและประเมินอีกครั้งเมื่อแท่งปิด ระบบขายตามสัญญาณเฉพาะสถานะที่ AI เปิด ทำงานตอนเปิดหน้านี้และได้รับข้อมูลเท่านั้น การปิดหน้านี้จะหยุดการเฝ้า SL/TP ด้วย</p><button id="enable" class="primary">เปิดใช้งานจำลอง</button>')
  $('enable').onclick=()=>{bot={s:sym,m:tf};runBot(sym);render();$('modal').close()}
 }
-function processTick(s,p,t,v){
+function processTick(s,p,t,v,previousBar){
  if(!data[s]?.length||t<(seenTick[s]||0)||!Number.isSafeInteger(p)||p<1)return
  seenTick[s]=t
- const b=data[s].at(-1),old=b.t,before=ac.log[0]
+ const old=previousBar??data[s].at(-1).t,before=ac.log[0]
  D.update(data[s],p,t,v)
  if(ready(s)){if(s===GOLD)X.tick(ac,p,t,!!macroAt(now()).lock);else V.tick(ac,s,p,t)}
  if(ac.log[0]!==before){persist();toast(s+' · '+ac.log[0].type+' '+money(ac.log[0].p))}
