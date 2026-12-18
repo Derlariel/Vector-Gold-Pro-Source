@@ -5,16 +5,24 @@ import sys
 
 def train(payload):
     import numpy as np
+    x = np.asarray(payload["x"], dtype=np.float32)
+    y = np.asarray(payload["y"], dtype=np.float32)
+    if (x.ndim != 2 or x.shape[1] != 23 or len(x) != len(y) or
+            not np.isfinite(x).all() or not np.isin(y, [0, 1]).all()):
+        raise ValueError("Invalid training data")
     import xgboost as xgb
     import lightgbm as lgb
 
-    x = np.asarray(payload["x"], dtype=np.float32)
-    y = np.asarray(payload["y"], dtype=np.float32)
-    if (x.ndim != 2 or x.shape[1] != 13 or len(x) != len(y) or
-            not np.isfinite(x).all() or not np.isin(y, [0, 1]).all()):
-        raise ValueError("Invalid training data")
+    models = {}
+    for width, suffix in [(13, ""), (23, " + Structure")]:
+        preds = compare(x[:, :width], y, payload["folds"], np, xgb, lgb)
+        models.update({name + suffix: p for name, p in preds.items()})
+    return {"models": models, "versions": {"XGBoost": xgb.__version__, "LightGBM": lgb.__version__}}
+
+
+def compare(x, y, folds, np, xgb, lgb):
     models = {"XGBoost": [], "LightGBM": []}
-    for stop, start, end in payload["folds"]:
+    for stop, start, end in folds:
         if not 0 < stop <= start < end <= len(x) or len(np.unique(y[:stop])) < 2:
             raise ValueError("Invalid chronological split")
         # The scoring labels never reach either trainer or an early stopping callback.
@@ -36,7 +44,7 @@ def train(payload):
         }, dataset, num_boost_round=48)
         pred = model.predict(x[start:end], num_threads=1)
         models["LightGBM"].append(pred.tolist())
-    return {"models": models, "versions": {"XGBoost": xgb.__version__, "LightGBM": lgb.__version__}}
+    return models
 
 
 if __name__ == "__main__":

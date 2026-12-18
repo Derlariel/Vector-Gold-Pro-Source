@@ -18,13 +18,15 @@
   get('labWinner').textContent=label(row.name)
   get('labBrier').textContent=row.holdout.brier.toFixed(4)
   get('labAccuracy').textContent=percent(row.holdout.balanced)
+  const h=row.holdout
+  get('labRange').textContent='คะแนนขึ้นของรุ่นที่เลือกในชุดทดสอบ '+percent(h.minUp)+' – '+percent(h.maxUp)+(h.trades?' · จำลอง '+h.trades+' ครั้งหลังตัดสัญญาณซ้อน':' · ไม่มีเทรด เพราะคะแนนไม่ถึง 60% และไม่ลงถึง 40%')
   get('labNote').textContent=r.better?'โมเดลที่เลือกมี Brier ต่ำกว่าเกณฑ์อ้างอิงและ k-NN ในชุดทดสอบ ผลนี้ยังไม่ยืนยันกำไรหรือเปลี่ยน Auto Trade':'ยังไม่มีโมเดลใหม่ที่ผ่านเกณฑ์เปรียบเทียบทั้งสองช่วง ระบบเทรดจำลองยังใช้กฎเดิม'
   const table=get('labBody')
   table.innerHTML=''
   for(const item of r.results){
    const tr=document.createElement('tr'),x=item.holdout
    if(item.name===r.selected)tr.className='labChoice'
-   for(const value of [label(item.name),item.validation.toFixed(4),x.brier.toFixed(4),percent(x.accuracy),percent(x.balanced),x.trades,dollars(x.net),dollars(x.drawdown)]){
+   for(const value of [label(item.name),item.validation.toFixed(4),x.brier.toFixed(4),item.change?(item.change.holdout>0?'+':'')+item.change.holdout.toFixed(5):'—',percent(x.accuracy),percent(x.balanced),x.longSignals+' / '+x.shortSignals,x.trades,dollars(x.net),dollars(x.drawdown)]){
     const td=document.createElement('td');td.textContent=value;tr.appendChild(td)
    }
    table.appendChild(tr)
@@ -49,10 +51,10 @@
  get('labTF').onchange=()=>{get('labSummary').hidden=true;report=null;get('labExport').disabled=true;get('labStatus').textContent='เลือกกรอบเวลาแล้วกดเริ่มเปรียบเทียบ'}
  get('labExport').onclick=()=>{
   if(!report)return
-  const lines=['asof_utc,minutes,horizon,model,stage,n,brier,accuracy,balanced_accuracy,trades,net_usd_per_oz,drawdown_usd_per_oz,spread_usd,window_start_utc,window_end_utc']
+  const lines=['asof_utc,minutes,horizon,model,stage,n,brier,accuracy,balanced_accuracy,trades,net_usd_per_oz,drawdown_usd_per_oz,spread_usd,window_start_utc,window_end_utc,min_up,max_up,long_signals,short_signals,delta_brier_vs_plain,selected_by_validation']
   for(const model of report.results)for(const stage of ['v1','v2','holdout']){
    const x=model[stage]
-   lines.push([new Date(report.asof).toISOString(),report.minutes,report.horizon,model.name,stage,x.n,x.brier,x.accuracy,x.balanced,x.trades,x.net,x.drawdown,report.spread,new Date(x.start).toISOString(),new Date(x.end).toISOString()].join(','))
+   lines.push([new Date(report.asof).toISOString(),report.minutes,report.horizon,model.name,stage,x.n,x.brier,x.accuracy,x.balanced,x.trades,x.net,x.drawdown,report.spread,new Date(x.start).toISOString(),new Date(x.end).toISOString(),x.minUp,x.maxUp,x.longSignals,x.shortSignals,model.change?x.brier-report.results.find(v=>v.name+' + Structure'===model.name)[stage].brier:null,model.name===report.selected].join(','))
   }
   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}))
   a.href=url;a.download='Vector-ML-'+report.minutes+'m-'+report.asof+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)

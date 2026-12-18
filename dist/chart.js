@@ -1,8 +1,53 @@
-const opts={fast:true,slow:true,volume:true,levels:false,line:false},canvas=$('graph'),ctx=canvas.getContext('2d')
+const opts={fast:true,slow:true,volume:true,structure:true,levels:false,line:false},canvas=$('graph'),ctx=canvas.getContext('2d')
 let pointer=null,visible=76,currentBars=[],currentPlan=null
 const time=t=>new Date(t+7*3600000).toISOString().slice(11,16)
+let structureKey='',structureHistory=[],lastChartInput=null
+const arrow=dir=>dir>0?'↑':dir<0?'↓':'↕'
+function chartStructure(){
+ const panel=$('marketStructure')
+ panel.hidden=currentBars.length<2
+ if(panel.hidden)return []
+ if(lastChartInput===currentBars)return structureHistory
+ lastChartInput=currentBars
+ const step=tf*60000,closed=currentBars.slice(0,-1)
+ // MT5 M1 history may contain incomplete aggregate buckets. Match the lab's exclusion.
+ let bars=closed
+ if(sym===GOLD&&goldMode&&tf>1){
+  const raw=data[sym],counts=new Map()
+  for(const b of raw){
+   const t=Math.floor(b.t/step)*step
+   counts.set(t,1+(counts.get(t)||0))
+  }
+  bars=closed.filter(b=>counts.get(b.t)===tf||(tf===60&&b.t<raw[0].t&&data.goldHours?.some(h=>h.t===b.t)))
+ }
+ const key=sym+'|'+tf+'|'+JSON.stringify(bars)
+ if(key===structureKey)return structureHistory
+ structureKey=key
+ structureHistory=Structure.scan(bars,step)
+ const s=structureHistory.at(-1)
+ if(!s||s.t!==closed.at(-1).t){
+  $('structureNow').textContent='รอแท่งปิดที่ข้อมูลครบ'
+  $('structureDetail').textContent=''
+  structureHistory=[]
+  return []
+ }
+ const trend=s.bias>0?'ขาขึ้น':s.bias<0?'ขาลง':'รอยืนยัน'
+ const active=s.zones.filter(Boolean)
+ const recent=[s.BOS,s.CHoCH,s.sweep].filter(Boolean).sort((a,b)=>b.i-a.i)
+ const last=recent[0]
+ const title=e=>e.kind+arrow(e.dir)
+ $('structureNow').textContent=[trend,last?title(last)+' · '+(s.i===last.i?'แท่งล่าสุด':(s.i-last.i)+' แท่งก่อน'):'ยังไม่มีจุดทะลุ',active.length+' โซน'].join('   /   ')
+ const level=p=>p?p.tag+' '+num(p.price)+(p.broken?' (ผ่านแล้ว)':''):'—'
+ $('structureDetail').textContent=[
+  'ปิด '+stamp(s.t+step)+' ICT   ·   '+level(s.high)+'   /   '+level(s.low),
+  ...recent.map(e=>title(e)+'   '+num(e.price)+'   ·   '+stamp(e.t+step)),
+  ...active.map(z=>z.kind+arrow(z.dir)+'   '+num(z.low)+' – '+num(z.high)+'   ·   ยืนยัน '+stamp(z.t+step))
+ ].join('\n')
+ return structureHistory
+}
 function draw(){
  const a=currentBars.slice(-visible),n=a.length,w=canvas.clientWidth,h=canvas.clientHeight
+ const history=chartStructure()
  $('empty').hidden=n>0
  if(!n){$('empty').textContent='รอข้อมูลราคา';return}
  const dpr=window.devicePixelRatio||1
@@ -24,6 +69,32 @@ function draw(){
  line(0,bottom,right,bottom,grid);line(right,0,right,bottom,grid);label('ICT',right+32,bottom+15,white,'center')
  const width=Math.max(1,step*.68)
  ctx.save();ctx.beginPath();ctx.rect(0,0,right,bottom);ctx.clip()
+ const state=opts.structure&&history.at(-1)
+ const occupied=[]
+ function marker(text,x,y,c,width){
+  if(y<0||y>ch)return
+  x=Math.min(right-width/2-2,Math.max(width/2+2,x))
+  const cy=[y,y-16,y+16].find(v=>v>9&&v<ch-9&&Math.abs(v-Y(last.c))>9&&
+   !occupied.some(p=>Math.abs(p.x-x)<(p.width+width)/2+2&&Math.abs(p.y-v)<17))
+  if(cy===undefined)return
+  occupied.push({x,y:cy,width})
+  ctx.fillStyle='#111620ed';ctx.fillRect(x-width/2,cy-8,width,16)
+  label(text,x,cy,c,'center')
+ }
+ const at=t=>t<a[0].t?0:a.findIndex(v=>v.t===t)
+ if(state){
+  for(const z of state.zones.filter(Boolean)){
+   const x=X(at(z.t)),y=Y(z.high),c=z.dir>0?green:red
+   ctx.fillStyle=c+'14'
+   ctx.fillRect(x,y,right-x,Math.max(1,Y(z.low)-y))
+   line(x,y,right,y,c+'88',1,z.kind==='OB'?[7,4]:[2,3])
+   marker(z.kind+arrow(z.dir),right-21,y-8,c,39)
+  }
+  for(const p of [state.high,state.low])if(p&&!p.broken){
+   const x=X(at(p.t)),y=Y(p.price)
+   line(x,y,right,y,'#a99aff99',1,[4,4]);marker(p.tag,x+14,y-8,'#c8baff',27)
+  }
+ }
  a.forEach((b,i)=>{
   const col=b.c>=b.o?green:red,x=X(i)
   if(!opts.line){line(x,Y(b.h),x,Y(b.l),col,1.1);ctx.fillStyle=col;ctx.fillRect(x-width/2,Math.min(Y(b.o),Y(b.c)),width,Math.max(1.4,Math.abs(Y(b.o)-Y(b.c))))}
@@ -33,6 +104,17 @@ function draw(){
  if(opts.line){trace(a.map(b=>b.c),green,2.2);ctx.lineTo(X(n-1),ch);ctx.lineTo(X(0),ch);let g=ctx.createLinearGradient(0,0,0,ch);g.addColorStop(0,green+'40');g.addColorStop(1,green+'00');ctx.fillStyle=g;ctx.fill()}
  if(opts.fast)trace(f.map(b=>b.f),fast,1.5)
  if(opts.slow)trace(f.map(b=>b.s),slow,1.55)
+ if(state){
+  let limit=right
+  for(let j=history.length-1;j>=0&&history[j].t>=a[0].t;j--){
+   const e=history[j].events[0]
+   if(!e)continue
+   const i=at(e.t),x=X(i),y=Math.max(13,Math.min(ch-12,Y(e.dir>0?a[i].l:a[i].h)+(e.dir>0?15:-15)))
+   if(x+27>limit||x<26)continue
+   marker(e.kind+arrow(e.dir),x,y,e.dir>0?green:e.dir<0?red:white,50)
+   limit=x-28
+  }
+ }
  ctx.restore()
  for(const [p,c,title] of levels){line(0,Y(p),right,Y(p),c,1,[6,6]);tag(num(p),Y(p),c);label(title,6,Y(p)-9,c)}
  const col=last.c>=last.o?green:red
@@ -53,7 +135,7 @@ canvas.ondblclick=()=>{visible=76;draw()}
 $('expand').onclick=()=>$('chart').classList.toggle('full')
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('chart').classList.remove('full')})
 $('ind').onclick=()=>{
- modal('ตัวชี้วัดบนกราฟ',Object.entries({fast:'EMA 9',slow:'EMA 21',volume:'ปริมาณซื้อขาย',levels:'ระดับ SL และ TP จากแผน AI'}).map(([k,v])=>'<label class="check"><input type="checkbox" data-flag="'+k+'" '+(opts[k]?'checked':'')+'>'+v+'</label>').join('')+'<p>เลื่อนล้อเมาส์เพื่อซูมกราฟ ดับเบิลคลิกเพื่อคืนค่า เวลาในกราฟเป็นเวลาไทย</p>')
+ modal('ตัวชี้วัดบนกราฟ',Object.entries({fast:'EMA 9',slow:'EMA 21',volume:'ปริมาณซื้อขาย',structure:'Structure · BOS / CHoCH / Sweep / OB / FVG',levels:'ระดับ SL และ TP จากแผน AI'}).map(([k,v])=>'<label class="check"><input type="checkbox" data-flag="'+k+'" '+(opts[k]?'checked':'')+'>'+v+'</label>').join('')+'<p>เลื่อนล้อเมาส์เพื่อซูมกราฟ ดับเบิลคลิกเพื่อคืนค่า เวลาในกราฟเป็นเวลาไทย</p>')
  all('[data-flag]').forEach(el=>el.onchange=()=>{opts[el.dataset.flag]=el.checked;draw()})
 }
 for(const k of ['candles','line'])$(k).onclick=()=>{opts.line=k==='line';$('candles').classList.toggle('selected',!opts.line);$('line').classList.toggle('selected',opts.line);draw()}

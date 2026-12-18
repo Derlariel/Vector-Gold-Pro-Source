@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'ml-*.mjs'
+      - 'structure.test.mjs'
       - 'ml-train.py'
       - 'requirements-ml.txt'
       - 'dist/*.js'
@@ -30,7 +31,7 @@ jobs:
       - name: Run local tests without market credentials
         shell: pwsh
         run: |
-          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs') {
+          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs') {
             node $file
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

@@ -9,4 +9,5 @@ Vector-paper.csv
 __pycache__/
 *.pyc
 Vector-ML-*.csv
+Vector-Structure-*.csv
 ml-snapshot*.json

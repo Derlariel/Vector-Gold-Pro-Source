@@ -1,3 +1,9 @@
+#marketStructure{padding:9px 17px;border-top:1px solid var(--border);font-size:13px;color:#acb6c3}
+#marketStructure summary{cursor:pointer;color:#bdb2fc}
+#structureNow{margin-left:8px;color:#d7ddea}
+#structureDetail{white-space:pre-line;line-height:1.75;color:#d7ddea}
+#marketStructure p,#structureDetail{margin-top:7px}
+.labScroll th,.labScroll td{white-space:nowrap}
 .lab{grid-column:1/-1;padding:18px 20px}
 .labHead,.labTools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .labHead{justify-content:space-between}

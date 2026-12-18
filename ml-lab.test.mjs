@@ -52,7 +52,7 @@ test('Brier, non-overlap and round-trip spread are applied consistently',()=>{
 })
 test('optional libraries are never simulated when missing',async()=>{
  const x=await experiment(data,1,optionalOff)
- assert.deepEqual(x.results.map(r=>r.name),['Base rate','k-NN','Logistic Regression'])
+ assert.deepEqual(x.results.map(r=>r.name),['Base rate','k-NN','Logistic Regression','Logistic Regression + Structure'])
  const r=await nativeModels(ds.rows,parts,'definitely-missing-python')
  assert.equal(r.status,'NOT_INSTALLED')
 })

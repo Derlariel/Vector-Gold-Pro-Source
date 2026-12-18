@@ -24,6 +24,12 @@
 <div class="toolbar split"><div class="row" id="tf"><button data-m="1">1m</button><button class="selected" data-m="5">5m</button><button data-m="15">15m</button><button data-m="60">1h</button><span class="sep"></span><button class="selected" id="candles" title="แท่งเทียน"><i data-i="candle"></i></button><button id="line" title="กราฟเส้น"><i data-i="trend"></i></button></div>
 <div id="legend" class="row"></div></div>
 <div class="plot" id="plot"><canvas id="graph"></canvas><div id="hover" hidden></div><div id="empty" hidden></div></div>
+<details id="marketStructure">
+ <summary><b>Structure</b> <span id="structureNow"></span></summary>
+ <div id="structureDetail"></div>
+ <p>ยืนยันจุดสูงและต่ำเมื่อมีแท่งปิดข้างละ 2 แท่ง · BOS ปิดทะลุครั้งแรกหรือตามทิศเดิม · CHoCH ปิดทะลุสวนทิศ · Sweep ไส้เทียนทะลุแล้วปิดกลับ ลูกศรแสดงทิศกลับ</p>
+ <p>OB คือช่วงราคาแท่งสวนทางก่อนทะลุ ส่วน FVG คือช่องว่างระหว่างแท่งแรกกับแท่งที่สาม แสดงโซนที่ใกล้ราคาปิดที่สุดของแต่ละฝั่ง เปิดหรือปิดเส้นได้ใน Indicators</p>
+</details>
 </section>
 <section class="analysis"><div class="split"><h2><i data-i="spark"></i>แผนการเทรด AI <span id="signal"></span></h2><button class="more" id="details">ดูการวิเคราะห์ <i data-i="right"></i></button></div>
 <div id="levels"></div><div id="reason"></div></section>
@@ -58,10 +64,11 @@
   <div class="labMetrics"><div><span>โมเดลที่เลือกจากช่วงตรวจสอบ</span><b id="labWinner"></b></div>
   <div><span>Brier ชุดทดสอบ · ต่ำดีกว่า</span><b id="labBrier"></b></div>
   <div><span>Balanced accuracy</span><b id="labAccuracy"></b></div></div>
-  <div class="labScroll"><table><thead><tr><th>โมเดล</th><th>Brier ตรวจสอบ</th><th>Brier ทดสอบ</th><th>Accuracy</th><th>Balanced</th><th>ครั้ง</th><th>สุทธิ / oz</th><th>ขาดทุนจากจุดสูงสุด / oz</th></tr></thead><tbody id="labBody"></tbody></table></div>
-  <p id="labNote"></p><p id="foldInfo" class="mini"></p>
+  <div class="labScroll"><table><thead><tr><th>โมเดล</th><th>Brier ตรวจสอบ</th><th>Brier ทดสอบ</th><th title="Brier ทดสอบรุ่นเพิ่มโครงสร้าง ลบรุ่นเดิม">Δ Brier</th><th>Accuracy</th><th>Balanced</th><th>ผ่านเกณฑ์ L / S</th><th>เทรด</th><th>สุทธิ / oz</th><th>ขาดทุนจากจุดสูงสุด / oz</th></tr></thead><tbody id="labBody"></tbody></table></div>
+  <p id="labRange"></p><p id="labNote"></p><p id="foldInfo" class="mini"></p>
  </div>
  <details><summary>วิธีอ่านผลและเปิดใช้ XGBoost / LightGBM</summary>
+  <p>+ Structure เพิ่ม 10 ตัวแปรจากโครงสร้างราคาให้โมเดลเดิม 13 ตัวแปร ใช้แท่งและช่วงทดสอบเดียวกัน ค่า Δ Brier ติดลบแปลว่าความคลาดเคลื่อนลดลงเมื่อเพิ่มโครงสร้าง ส่วน L / S นับแท่งที่ถึงเกณฑ์ Long / Short ก่อนตัดรายการซ้อน</p>
   <p>เริ่มฝึกจาก 50% แรก ตรวจสองช่วง 15% และกัน 20% ท้ายไว้ทดสอบ ตัดตัวอย่างที่ช่วงผลลัพธ์ทับรอบถัดไป Brier วัดความคลาดเคลื่อนของความน่าจะเป็น ส่วน Balanced เฉลี่ยความแม่นของฝั่งขึ้นและไม่ขึ้น ผลแต่ละแท่งมีช่วงเวลาทับกัน</p>
   <p>จำลอง 1 oz เมื่อคะแนนขึ้น ≥ 60% หรือ ≤ 40% เข้าแท่งถัดไป ปิดที่แท่งที่ 6 ไม่เปิดซ้อน หัก Spread ล่าสุดคงที่ ไม่มี SL/TP ข่าว Swap หรือค่าคอมมิชชัน ตัวเลขนี้ใช้เปรียบเทียบโมเดลแยกจากกลยุทธ์ Auto Trade เครื่องหมาย — หมายถึงไม่มีเทรดหรือข้อมูลไม่พอ</p>
   <p>เปิด Setup-ML.cmd จากโฟลเดอร์โปรเจกต์เพื่อติดตั้งโมเดลเสริมฟรี จากนั้นกดเริ่มเปรียบเทียบอีกครั้ง ข้อมูลราคาอยู่ในเครื่อง ผลในอดีตไม่รับประกันผลครั้งต่อไป</p>
@@ -83,5 +90,5 @@
 <section class="ledger"><div class="split"><div id="tabs" class="row"><button class="tab active" data-tab="positions">สถานะเปิด <small id="np">0</small></button><button class="tab" data-tab="pending">รอจับคู่ <small id="nl">0</small></button><button class="tab" data-tab="log">ประวัติ</button></div><button id="export" title="ส่งออกประวัติ CSV"><i data-i="download"></i>CSV</button></div><div id="table"></div></section>
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
-<script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
+<script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
 <script src="lab.js"></script></body></html>

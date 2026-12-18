@@ -1,5 +1,6 @@
 // Local experiment only. Direction is defined on closed Bid prices six bars apart.
 import './dist/engine.js'
+import './dist/structure.js'
 import {spawn} from 'node:child_process'
 import {existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
@@ -21,14 +22,15 @@ export function prepare(snapshot,m){
  }
  const bars=V.aggregate(input,m).filter(b=>counts.get(b.t)===m)
  if(bars.length<WARM+H+1)throw Error('TOO_SHORT')
- const indicators=V.indicators(bars),rows=[]
+ const indicators=V.indicators(bars),states=Structure.scan(bars,step),rows=[]
  for(let i=WARM;i<bars.length-H;i++){
   const b=bars[i],end=bars[i+H],next=bars[i+1]
   if(end.t-b.t!==H*step||b.t-bars[i-20].t!==20*step)continue
   const q=indicators[i],a=q.atr,range=bars.slice(i-19,i+1)
   const x=[...q.x.slice(0,4),(b.c-bars[i-1].c)/a,(b.c-bars[i-12].c)/a,(b.c-b.o)/a,(b.h-b.l)/a,(b.c-b.l)/Math.max(1,b.h-b.l),1000*a/b.c,q.z,(b.c-Math.max(...range.map(v=>v.h)))/a,(b.c-Math.min(...range.map(v=>v.l)))/a].map(bounded)
-  if(!x.every(Number.isFinite))throw Error('INVALID_FEATURE')
-  rows.push({i,t:b.t,end:end.t,x,y:Number(end.c>b.c),delta:end.c-next.o})
+  const extra=Structure.features(states[i],a).map(bounded)
+  if(!x.every(Number.isFinite)||!extra.every(Number.isFinite))throw Error('INVALID_FEATURE')
+  rows.push({i,t:b.t,end:end.t,x,extra,y:Number(end.c>b.c),delta:end.c-next.o})
  }
  return {bars,indicators,rows,step}
 }
@@ -51,10 +53,10 @@ export function folds(rows){
 }
 // Fixed L2-regularized logistic regression. Scaling is learned within each fold.
 export function logistic(train,test){
- const means=dims.map((_,j)=>mean(train.map(row=>row.x[j])))
+ const means=train[0].x.map((_,j)=>mean(train.map(row=>row.x[j])))
  const sd=means.map((v,j)=>Math.sqrt(mean(train.map(row=>(row.x[j]-v)**2)))||1)
  const transform=r=>[1,...r.x.map((x,i)=>bounded((x-means[i])/sd[i]))]
- const x=train.map(transform),w=Array(dims.length+1).fill(0)
+ const x=train.map(transform),w=Array(means.length+1).fill(0)
  const predict=a=>{let z=0;for(let j=0;j<w.length;j++)z+=w[j]*a[j];return sigmoid(z)}
  for(let iter=0;iter<90;iter++){
   const g=w.map(()=>0)
@@ -76,20 +78,25 @@ function knn(dataset,rows){
 }
 export function evaluate(rows,prob,spread,step){
  if(rows.length!==prob.length||!rows.length||prob.some(p=>!Number.isFinite(p)||p<0||p>1))throw Error('INVALID_PROBABILITIES')
+ let minUp=1,maxUp=0,longSignals=0,shortSignals=0
  let brier=0,hits=0,positive=0,tp=0,tn=0,trades=0,net=0,lifts=0,peak=0,drawdown=0,next=-Infinity
  for(let i=0;i<rows.length;i++){
   const p=prob[i],r=rows[i],prediction=Number(p>=.5)
   brier+=(p-r.y)**2;hits+=prediction===r.y?1:0;positive+=r.y
   if(r.y&&prediction)tp++
   if(!r.y&&!prediction)tn++
-  if(r.t<next||p>.4&&p<.6)continue
+  minUp=Math.min(minUp,p);maxUp=Math.max(maxUp,p)
+  if(p>=.6)longSignals++
+  else if(p<=.4)shortSignals++
+  else continue
+  if(r.t<next)continue
   // Next Bid open to sixth Bid close, applying the fixed bid/ask spread once per ounce.
   const gain=(p>=.6?1:-1)*r.delta-spread
   next=r.end;trades++;net+=gain;lifts+=gain>0?1:0
   peak=Math.max(net,peak);drawdown=Math.max(drawdown,peak-net)
  }
  const n=rows.length
- return {n,brier:brier/n,accuracy:hits/n,balanced:positive&&positive<n?(tp/positive+tn/(n-positive))/2:null,base:positive/n,trades,winRate:trades?lifts/trades:null,net:trades?net/100:null,drawdown:trades?drawdown/100:null,start:rows[0].t+step,end:rows.at(-1).end+step}
+ return {n,minUp,maxUp,longSignals,shortSignals,brier:brier/n,accuracy:hits/n,balanced:positive&&positive<n?(tp/positive+tn/(n-positive))/2:null,base:positive/n,trades,winRate:trades?lifts/trades:null,net:trades?net/100:null,drawdown:trades?drawdown/100:null,start:rows[0].t+step,end:rows.at(-1).end+step}
 }
 const python=fileURLToPath(new URL(process.platform==='win32'?'./.venv-ml/Scripts/python.exe':'./.venv-ml/bin/python',import.meta.url))
 const trainer=fileURLToPath(new URL('./ml-train.py',import.meta.url))
@@ -117,15 +124,18 @@ export function nativeModels(rows,splits,executable=python){
 export async function experiment(snapshot,m,trainNative=nativeModels){
  if(!Number.isSafeInteger(snapshot.spread)||snapshot.spread<0||snapshot.spread>5000)throw Error('SPREAD')
  const ds=prepare(snapshot,m),{rows,step}=ds,splits=folds(rows)
- const task=trainNative(rows,splits)
+ const expanded=rows.map(r=>({...r,x:r.x.concat(r.extra)}))
+ const task=trainNative(expanded,splits)
+ const paired=name=>name+' + Structure'
  const candidates={
   'Base rate':splits.map(({train,test})=>Array(test.length).fill(mean(train.map(r=>r.y)))),
   'k-NN':splits.map(({test})=>knn(ds,test)),
-  'Logistic Regression':splits.map(({train,test})=>logistic(train,test))
+  'Logistic Regression':splits.map(({train,test})=>logistic(train,test)),
+  [paired('Logistic Regression')]:splits.map(({stop,start,until})=>logistic(expanded.slice(0,stop),expanded.slice(start,until)))
  }
  const native=await task
  if(native.status==='READY'){
-  for(const name of ['XGBoost','LightGBM']){
+  for(const name of ['XGBoost','LightGBM'].flatMap(n=>[n,paired(n)])){
    const arr=native.models[name]
    if(!Array.isArray(arr)||arr.length!==3)throw Error('INVALID_PROBABILITIES')
    candidates[name]=arr
@@ -136,10 +146,14 @@ export async function experiment(snapshot,m,trainNative=nativeModels){
   const [v1,v2,holdout]=p.map(score)
   return {name,v1,v2,holdout,validation:(v1.brier*v1.n+v2.brier*v2.n)/(v1.n+v2.n)}
  })
+ for(const model of results){
+  const plain=results.find(x=>paired(x.name)===model.name)
+  if(plain)model.change={validation:model.validation-plain.validation,holdout:model.holdout.brier-plain.holdout.brier}
+ }
  const selected=results.filter(r=>r.name!=='Base rate').sort((a,b)=>a.validation-b.validation)[0]
  const reference=results[0],baseline=results[1]
  const better=selected.name!=='k-NN'&&selected.validation<reference.validation&&selected.holdout.brier<Math.min(reference.holdout.brier,baseline.holdout.brier)
- return {version:1,minutes:m,asof:snapshot.asof,spread:snapshot.spread/100,closed:ds.bars.length,samples:rows.length,horizon:H,features:dims.length,
+ return {version:2,structureFeatures:Structure.names.length,minutes:m,asof:snapshot.asof,spread:snapshot.spread/100,closed:ds.bars.length,samples:rows.length,horizon:H,features:dims.length,
   native:native.status,versions:native.versions||{},results,selected:selected.name,better,
   splits:splits.map(f=>({train:f.train.length,scored:f.test.length,excluded:f.start-f.stop,trainEnd:f.train.at(-1).end+step,scoreStart:f.test[0].t+step}))}
 }
