@@ -1,0 +1,23 @@
+.strategy h2 i{color:#47d4b0}
+#stRun{background:#3dd9ae;color:#09261d;font-weight:650;padding:9px 15px}
+.stForm{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:12px;margin:14px 0 8px}
+.stForm label,.stLine label{font-size:13px;margin:0;color:#b3bfcd}
+.stForm input,.stForm select,#stView{padding:8px 10px;display:block;margin-top:5px;width:100%;min-height:39px}
+#stStatus{color:#afc0d1}
+#stDecision{padding:10px 14px;background:#16252a;border-left:3px solid #3dd9ae;color:#b0e6d7;margin:14px 0}
+#stDecision.caution{color:#f2d198;background:#28231b;border-color:#eaae5e}
+.strategy .labScroll td,.strategy .labScroll th{padding:10px 8px}
+.stLine{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+#stView{width:auto;margin:0;min-width:84px}
+#stDetail{margin-left:auto;color:#acb7c9;font-size:13px}
+#stPlot{position:relative;padding:0 9px 0 78px;margin-top:9px;background:#0e131a;border:1px solid #252e38;border-radius:8px;overflow:hidden}
+#stPlot svg{display:block;width:100%;height:143px}
+#stPlot:empty{display:none}
+#stPlot span{position:absolute;left:7px;color:#9cabb9;font-size:12px;font-variant-numeric:tabular-nums}
+#stPlot .peak{top:3px}
+#stPlot .floor{bottom:4px}
+.strategy .labScroll td:first-child,.strategy .labScroll th:first-child{position:sticky;left:0;background:#11151b}
+.strategy .labChoice td:first-child{background:#242038}
+#stLatest{font-variant-numeric:tabular-nums}
+@media(max-width:930px){.stForm{grid-template-columns:1fr 1fr;gap:8px}.stForm label:first-child{grid-column:1/-1}.stForm label{min-width:0}#stDetail{margin-left:0}.stLine{gap:6px}}
+

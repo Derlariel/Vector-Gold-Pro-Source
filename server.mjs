@@ -1,11 +1,12 @@
 import http from 'node:http'
+import {runStrategy} from './strategy-service.mjs'
 import {requestLab} from './ml-service.mjs'
 import {mt5Snapshot,releases} from './free-data.mjs'
 import fs from 'node:fs'
 const port=Number(process.env.PORT||4147),host='127.0.0.1',origin='http://'+host+':'+port
 const key=process.env.APCA_API_KEY_ID,secret=process.env.APCA_API_SECRET_KEY
 const enabled=key?.startsWith('PK')&&!!secret
-const files=['index.html','desk.css','app.js','structure.js','chart.js','ui.js','data.js','live.js','engine.js','mt5.js','contracts.js','macro.js','pro.js','forward.js','journal.js','journal.css','lab.js','lab.css']
+const files=['index.html','desk.css','app.js','structure.js','chart.js','ui.js','data.js','live.js','engine.js','mt5.js','contracts.js','macro.js','pro.js','forward.js','journal.js','journal.css','lab.js','lab.css','strategy.js','strategy.css']
 
 const server=http.createServer(async(req,res)=>{
  const send=(code,body)=>{res.writeHead(code);res.end(body)}
@@ -14,10 +15,10 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
- if(path==='model-lab'){
+ if(path==='model-lab'||path==='strategy-lab'){
   if(req.method!=='POST'||req.headers.origin!==origin||req.headers['x-vector-lab']!=='1')return send(403,'Forbidden')
   res.setHeader('Content-Type','application/json')
-  const report=await requestLab(Number(url.searchParams.get('minutes')))
+  const report=path==='strategy-lab'?await runStrategy(req,url.searchParams):await requestLab(Number(url.searchParams.get('minutes')))
   return send(report.error?422:200,JSON.stringify(report))
  }
  if(req.method!=='GET')return send(405,'Method not allowed')

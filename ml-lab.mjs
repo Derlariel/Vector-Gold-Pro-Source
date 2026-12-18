@@ -9,6 +9,14 @@ const bounded=x=>Math.max(-6,Math.min(6,x))
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length
 const sigmoid=z=>1/(1+Math.exp(-Math.max(-35,Math.min(35,z))))
 const dims=['EMA gap / ATR','price - EMA9 / ATR','RSI','momentum 4','return 1 / ATR','return 12 / ATR','candle body / ATR','range / ATR','close location','ATR / price','z score','distance from high 20 / ATR','distance from low 20 / ATR']
+export function featureVector(bars,indicators,states,i){
+  const b=bars[i]
+  const q=indicators[i],a=q.atr,range=bars.slice(i-19,i+1)
+  const x=[...q.x.slice(0,4),(b.c-bars[i-1].c)/a,(b.c-bars[i-12].c)/a,(b.c-b.o)/a,(b.h-b.l)/a,(b.c-b.l)/Math.max(1,b.h-b.l),1000*a/b.c,q.z,(b.c-Math.max(...range.map(v=>v.h)))/a,(b.c-Math.min(...range.map(v=>v.l)))/a].map(bounded)
+  const extra=Structure.features(states[i],a).map(bounded)
+  if(!x.every(Number.isFinite)||!extra.every(Number.isFinite))throw Error('INVALID_FEATURE')
+  return {x,extra}
+}
 export function prepare(snapshot,m){
  if(![1,5,15,60].includes(m))throw Error('TIMEFRAME')
  const step=m*60000,cutoff=Math.floor(snapshot.asof/step)*step
@@ -26,10 +34,7 @@ export function prepare(snapshot,m){
  for(let i=WARM;i<bars.length-H;i++){
   const b=bars[i],end=bars[i+H],next=bars[i+1]
   if(end.t-b.t!==H*step||b.t-bars[i-20].t!==20*step)continue
-  const q=indicators[i],a=q.atr,range=bars.slice(i-19,i+1)
-  const x=[...q.x.slice(0,4),(b.c-bars[i-1].c)/a,(b.c-bars[i-12].c)/a,(b.c-b.o)/a,(b.h-b.l)/a,(b.c-b.l)/Math.max(1,b.h-b.l),1000*a/b.c,q.z,(b.c-Math.max(...range.map(v=>v.h)))/a,(b.c-Math.min(...range.map(v=>v.l)))/a].map(bounded)
-  const extra=Structure.features(states[i],a).map(bounded)
-  if(!x.every(Number.isFinite)||!extra.every(Number.isFinite))throw Error('INVALID_FEATURE')
+  const {x,extra}=featureVector(bars,indicators,states,i)
   rows.push({i,t:b.t,end:end.t,x,extra,y:Number(end.c>b.c),delta:end.c-next.o})
  }
  return {bars,indicators,rows,step}

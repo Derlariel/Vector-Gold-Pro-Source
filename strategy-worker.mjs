@@ -1,0 +1,19 @@
+import {parentPort,workerData} from 'node:worker_threads'
+import {demoHistory,fromCSV} from './strategy-data.mjs'
+import {mt5Snapshot} from './free-data.mjs'
+import {optimize} from './strategy.mjs'
+async function read({source,text}){
+ if(source==='cache')return demoHistory()
+ if(source==='csv')return fromCSV(text)
+ if(source!=='feed')throw Error('SETTINGS')
+ const q=await mt5Snapshot('').catch(()=>{throw Error('NO_FEED')})
+ if(q.stale)throw Error('STALE')
+ return {source,base:1,bars:q.bars.filter(b=>b.t+60000<=q.t)}
+}
+try{
+ const history=await read(workerData)
+ parentPort.postMessage(optimize(history,workerData))
+}catch(e){
+ const known=['INVALID_HISTORY','NO_CACHE','CACHE_BUSY','CACHE_MISMATCH','NO_OVERLAP','NO_FEED','STALE','TOO_SHORT','SETTINGS']
+ parentPort.postMessage({error:known.includes(e.message)?e.message:'FAILED'})
+}
