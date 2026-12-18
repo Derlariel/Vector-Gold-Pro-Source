@@ -52,7 +52,7 @@
 <div id="costs"></div></div><div id="sellform" hidden></div>
 <div id="error"></div><button class="primary" id="send"></button>
 </section>
-<section class="bot"><div class="split"><h2><i data-i="bot"></i>Auto Trade</h2><button id="auto" role="switch" aria-label="เปิดปิด Auto Trade" aria-checked="false"><b></b></button></div><div id="botdesc"></div><button id="risk" class="split"><span>ความเสี่ยงต่อคำสั่ง</span><b id="riskval"></b><i data-i="right"></i></button></section>
+<section class="bot"><div class="split"><h2><i data-i="bot"></i>Auto Trade</h2><button id="auto" role="switch" aria-label="เปิดปิด Auto Trade" aria-checked="false"><b></b></button></div><div id="botdesc"></div><div id="lossStatus" class="mini"></div><button id="risk" class="split"><span>ความเสี่ยงต่อคำสั่ง</span><b id="riskval"></b><i data-i="right"></i></button></section>
 </aside>
 <section class="lab">
  <div class="labHead"><h2><i data-i="flask"></i>Model Lab <small>XAU/USD</small></h2>
@@ -78,6 +78,11 @@
  <div class="labHead"><h2><i data-i="trend"></i>Strategy Lab <small>XAU/USD · 1 oz</small></h2>
   <div class="labTools"><button id="stRun">ทดสอบกลยุทธ์</button><button id="stExport" disabled><i data-i="download"></i>CSV</button></div>
  </div>
+ <div class="stModes">
+  <label>รุ่นทดสอบ<select id="stMode"><option value="ensemble">Phase 6 · Ensemble + MTF</option><option value="single">Phase 5 · Logistic</option></select></label>
+  <label id="stLossField">พักเมื่อขาดทุนสุทธิต่อวัน ($ / oz)<input id="stLoss" type="number" min="0.01" max="10000" step="0.01" value="25"></label>
+  <label id="stStreakField">หรือแพ้ติดกัน (ครั้ง)<input id="stStreak" type="number" min="1" max="20" step="1" value="3"></label>
+ </div>
  <div class="stForm">
   <label>ประวัติราคา<select id="stSource"><option value="cache">MT5 Demo · แคช M5</option><option value="csv">นำเข้า CSV · XAUUSD M5</option><option value="feed">ฟีดล่าสุด · M1</option></select></label>
   <label>ย้อนหลัง<select id="stPeriod"><option value="12">12 เดือน</option><option value="6">6 เดือน</option><option value="3">3 เดือน</option></select></label>
@@ -89,13 +94,19 @@
  <p id="stStatus" role="status"></p>
  <div id="stResults" hidden>
   <p id="stDecision"></p>
-  <div class="labScroll"><table><thead><tr><th>กรอบ</th><th>Long / Short</th><th>SL × ATR</th><th>TP × เสี่ยง</th><th>ตรวจ 1</th><th>ตรวจ 2</th><th>เทรด L / S</th><th>Win rate</th><th>Profit Factor</th><th>เฉลี่ย / ครั้ง</th><th>Max DD</th><th>สุทธิทดสอบ</th><th>กฎตั้งต้น</th></tr></thead><tbody id="stBody"></tbody></table></div>
+  <div class="labScroll"><table><thead><tr><th>กรอบ</th><th>Long / Short</th><th>SL × ATR</th><th>TP × เสี่ยง</th><th>ตรวจ 1</th><th>ตรวจ 2</th><th>เทรด L / S</th><th>Win rate</th><th>Profit Factor</th><th>เฉลี่ย / ครั้ง</th><th>Max DD</th><th>สุทธิทดสอบ</th><th id="stReference">กฎตั้งต้น</th></tr></thead><tbody id="stBody"></tbody></table></div>
   <div class="stLine"><label for="stView">กำไรขาดทุนสะสมในชุดทดสอบ</label><select id="stView"></select><span id="stDetail"></span></div>
+  <div id="stCompare" hidden>
+   <div class="stSignals"><strong id="stRegime"></strong><span id="stMoment"></span></div>
+   <div id="stScores"></div><p id="stFilters"></p>
+  </div>
   <div id="stPlot"></div>
   <p id="stLatest"></p>
  </div>
  <details><summary>วิธีทดสอบและนำเข้าข้อมูล</summary>
-  <p>ใช้ Logistic Regression + Structure ทำนายทิศทางอีก 6 แท่ง ฝึก 50% แรก แล้วขยายชุดฝึกตามเวลา ทดลอง 18 ชุดต่อกรอบในสองช่วง ช่วงละ 15% คัดจากกำไรสุทธิของช่วงที่แย่กว่า ต้องมีอย่างน้อย 10 เทรดต่อช่วงและบวกทั้งคู่จึงเลือกกรอบ เก็บ 20% ท้ายไว้ทดสอบ กรอบที่ไม่ผ่านแสดงเพื่อวิเคราะห์เท่านั้น หากไม่มีชุดใดครบจำนวนเทรดจะแสดงกฎตั้งต้น 60/40 · 1.6 ATR · 2R</p>
+  <p>Phase 6 ใช้พารามิเตอร์ที่ Phase 5 คัดจากช่วงตรวจสอบของแต่ละกรอบ คอลัมน์ Phase 5 คือสุทธิเดิมของกรอบนั้นบนข้อมูลเดียวกัน คะแนนขึ้นเป็นค่าเฉลี่ย Logistic Regression, XGBoost และ LightGBM ให้น้ำหนักเท่ากัน ต้องถึงเกณฑ์ มีอย่างน้อย 2 โมเดลเห็นตรงกัน และตรงกับแนวโน้มกรอบใหญ่ที่ปิดแล้ว (1m → 5m → 15m → 1h → 4h) หากกรอบใหญ่แกว่งตัวหรือข้อมูลเก่าจะพัก</p>
+  <p>แนวโน้มขึ้นใช้ EMA 9 สูงกว่า EMA 21 อย่างน้อย 0.25 ATR และปิดเหนือ EMA 9 ขาลงใช้เงื่อนไขกลับด้าน พักการเปิดใหม่จนวันถัดไปเมื่อยอดปิดสุทธิขาดทุนถึงเกณฑ์หรือแพ้ติดกันตามกำหนด แยกแต่ละกรอบและช่วง ใช้วันตามแหล่งข้อมูล ขีดจำกัดในหน้านี้มีผลเฉพาะการทดสอบ</p>
+  <p>Phase 5 ใช้ Logistic Regression + Structure ทำนายทิศทางอีก 6 แท่ง ฝึก 50% แรก แล้วขยายชุดฝึกตามเวลา ทดลอง 18 ชุดต่อกรอบในสองช่วง ช่วงละ 15% คัดจากกำไรสุทธิของช่วงที่แย่กว่า ต้องมีอย่างน้อย 10 เทรดต่อช่วงและบวกทั้งคู่จึงเลือกกรอบ เก็บ 20% ท้ายไว้ทดสอบ กรอบที่ไม่ผ่านแสดงเพื่อวิเคราะห์เท่านั้น หากไม่มีชุดใดครบจำนวนเทรดจะแสดงกฎตั้งต้น 60/40 · 1.6 ATR · 2R</p>
   <p>เข้าที่เปิดแท่งถัดไป ไม่เปิดซ้อน ใช้ Bid/Ask จาก Spread คงที่ หัก Slippage ทั้งสองข้างและค่าคอมฯ ไม่รวม Swap หรือการพักตามข่าว SL ใช้ ATR 14 และ TP ตามระยะเสี่ยง ถ้าแตะทั้งสองในแท่งเดียวให้นับ SL ก่อน ปิดเมื่อครบ 6 แท่งหรือสิ้นช่วง หากราคาขาดช่วง ปิดเมื่อเปิดอีกครั้ง Drawdown คิดจากยอดปิดสะสม ค่าใช้จ่ายเป็นสมมติฐานต่อ 1 oz</p>
   <p>แคชอ่านเฉพาะ MetaQuotes-Demo / XAUUSD บนเครื่องและตรวจเทียบกับ M1 อาจเก่ากว่าฟีดสด หากไม่มีแคช ให้เปิด MT5 → Symbols → Bars เลือก XAUUSD และ M5 ขอข้อมูลช่วงที่ต้องการแล้ว Export เลือกไฟล์ CSV ที่มี DATE, TIME, OPEN, HIGH, LOW, CLOSE ตามลำดับ เวลาแคชและ CSV ใช้เวลาตามต้นทาง ทุกไฟล์ประมวลผลเฉพาะเซิร์ฟเวอร์ในเครื่อง</p>
  </details>
@@ -116,5 +127,5 @@
 <section class="ledger"><div class="split"><div id="tabs" class="row"><button class="tab active" data-tab="positions">สถานะเปิด <small id="np">0</small></button><button class="tab" data-tab="pending">รอจับคู่ <small id="nl">0</small></button><button class="tab" data-tab="log">ประวัติ</button></div><button id="export" title="ส่งออกประวัติ CSV"><i data-i="download"></i>CSV</button></div><div id="table"></div></section>
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
-<script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
+<script src="guard.js"></script><script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
 <script src="lab.js"></script><script src="strategy.js"></script></body></html>

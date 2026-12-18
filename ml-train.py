@@ -7,14 +7,16 @@ def train(payload):
     import numpy as np
     x = np.asarray(payload["x"], dtype=np.float32)
     y = np.asarray(payload["y"], dtype=np.float32)
+    structure_only = payload.get("structureOnly") is True
     if (x.ndim != 2 or x.shape[1] != 23 or len(x) != len(y) or
-            not np.isfinite(x).all() or not np.isin(y, [0, 1]).all()):
+            not np.isfinite(x).all() or not np.isin(y, [-1, 0, 1] if structure_only else [0, 1]).all()):
         raise ValueError("Invalid training data")
     import xgboost as xgb
     import lightgbm as lgb
 
     models = {}
-    for width, suffix in [(13, ""), (23, " + Structure")]:
+    variants = [(23, " + Structure")] if structure_only else [(13, ""), (23, " + Structure")]
+    for width, suffix in variants:
         preds = compare(x[:, :width], y, payload["folds"], np, xgb, lgb)
         models.update({name + suffix: p for name, p in preds.items()})
     return {"models": models, "versions": {"XGBoost": xgb.__version__, "LightGBM": lgb.__version__}}
@@ -23,10 +25,13 @@ def train(payload):
 def compare(x, y, folds, np, xgb, lgb):
     models = {"XGBoost": [], "LightGBM": []}
     for stop, start, end in folds:
-        if not 0 < stop <= start < end <= len(x) or len(np.unique(y[:stop])) < 2:
+        # A -1 marks an unknown or discontinuous target. Keep its row for prediction only.
+        known = y[:stop] >= 0
+        tx, ty = x[:stop][known], y[:stop][known]
+        if not 0 < stop <= start < end <= len(x) or len(np.unique(ty)) < 2:
             raise ValueError("Invalid chronological split")
         # The scoring labels never reach either trainer or an early stopping callback.
-        base = xgb.DMatrix(x[:stop], label=y[:stop], nthread=1)
+        base = xgb.DMatrix(tx, label=ty, nthread=1)
         model = xgb.train({
             "objective": "binary:logistic", "tree_method": "hist",
             "max_depth": 3, "min_child_weight": 12, "lambda": 4,
@@ -35,7 +40,7 @@ def compare(x, y, folds, np, xgb, lgb):
         pred = model.predict(xgb.DMatrix(x[start:end], nthread=1))
         models["XGBoost"].append(pred.tolist())
 
-        dataset = lgb.Dataset(x[:stop], label=y[:stop])
+        dataset = lgb.Dataset(tx, label=ty)
         model = lgb.train({
             "objective": "binary", "learning_rate": 0.04, "num_leaves": 8,
             "max_depth": 3, "min_data_in_leaf": 35, "lambda_l2": 4,

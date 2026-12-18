@@ -5,7 +5,15 @@ export async function runStrategy(req,query){
  if(busy)return {error:'BUSY'}
  const source=query.get('source')
  if(!['cache','feed','csv'].includes(source))return {error:'SETTINGS'}
- const options={source}
+ const options={source,mode:query.get('mode')??'single'}
+ if(!['single','ensemble'].includes(options.mode))return {error:'SETTINGS'}
+ if(options.mode==='ensemble'){
+  for(const key of ['loss','streak']){
+   if(!/^[1-9]\d{0,6}$/.test(query.get(key)))return {error:'SETTINGS'}
+   options[key]=Number(query.get(key))
+  }
+  if(options.loss>1000000||options.streak>20)return {error:'SETTINGS'}
+ }
  for(const key of ['months','spread','slip','fee']){
   if(!/^\d{1,4}$/.test(query.get(key)))return {error:'SETTINGS'}
   options[key]=Number(query.get(key))

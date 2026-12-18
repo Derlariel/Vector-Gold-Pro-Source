@@ -11,6 +11,7 @@ __pycache__/
 Vector-ML-*.csv
 Vector-Structure-*.csv
 Vector-Strategy-*.csv
+Vector-Ensemble-*.csv
 XAUUSD*.csv
 *.hc
 ml-snapshot*.json

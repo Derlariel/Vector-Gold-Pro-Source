@@ -60,6 +60,10 @@ function render(reset=false){
  $('signal').className=ok&&q?q.side:'WAIT';$('signal').textContent=ok?action(q):'รอราคา'
  $('levels').innerHTML=[['ราคาเข้า',q?money(q.entry):'—',''],['Stop Loss',q?money(q.sl):'—','red'],['Take Profit',q?money(q.tp):'—','green'],['Risk / Reward',q?'1 : '+(Math.abs(q.tp-q.entry)/gap).toFixed(2):'—','']].map(([k,v,c])=>'<div><span>'+k+'</span><strong class="'+c+'">'+v+'</strong></div>').join('')
  $('reason').innerHTML=!ok?((sym===GOLD)!==goldMode?'เลือกแหล่งข้อมูลด้านบนเพื่อเปลี่ยนฟีด • พักคำสั่ง':'ข้อมูลไม่สด • พักการส่งคำสั่ง'):!q?'ต้องมีอย่างน้อย 90 แท่งปิดเพื่อประเมิน':(q.guard?'พักเปิดตามเงื่อนไขข่าว':q.event?'ข่าวสำคัญใน 30 นาทีล่าสุด • พักการซื้อ':q.shock?'ราคา หรือปริมาณผิดปกติ • พักการซื้อ':(q.pat.name?'<b>'+q.pat.name+'</b> · ':'')+'EMA 9 '+(q.f>q.s?'สูงกว่า':'ต่ำกว่า')+' EMA 21 &nbsp;·&nbsp; RSI '+q.rsi.toFixed(1)+' &nbsp;·&nbsp; ราคาขึ้นใน '+q.up+'/'+q.count+' ตัวอย่าง')+(q.side==='WAIT'||q.side==='EXIT'?' · ระดับสมมติ':'')
+ const guard=checkAutoPause()
+ const limits=ac.autoLimits||LossGuard.defaults
+ $('lossStatus').textContent=(guard.reason?'พักถึงวันถัดไป · '+(guard.reason==='DAILY'?'ขาดทุนถึงเกณฑ์':'แพ้ติดกันถึงเกณฑ์')+' · ':'')+'Auto วันนี้ (ICT) '+signed(guard.net)+' · แพ้ติดกัน '+guard.losses+'/'+limits.streak+' · พักที่ −'+money(limits.loss)
+ $('lossStatus').className='mini'+(guard.reason?' red':'')
  $('auto').setAttribute('aria-checked',!!bot)
  $('botdesc').textContent=bot?'กำลังเทรดจำลอง '+bot.s+' ทุกแท่งปิด '+bot.m+' นาที':'ให้ AI ซื้อขายอัตโนมัติในพอร์ตจำลอง'
  $('riskval').textContent=(bps/100).toFixed(2)+'%'
@@ -160,11 +164,15 @@ function manage(){
 }
 $('add').onclick=manage
 $('settings').onclick=$('risk').onclick=()=>{
- modal('ตั้งค่าความเสี่ยง','<label>ความเสี่ยงต่อคำสั่ง (% ของเงินสดที่ใช้ได้)</label><input type="number" id="bps" min=".01" max="2" step=".01" value="'+bps/100+'"><label>เป้ากำไรต่อความเสี่ยง 1 ส่วน</label><input id="rr" type="number" min=".5" max="5" step=".1" value="'+rr+'"><p>หุ้นใช้หน่วยเต็ม ทองใช้ขั้นละ 0.01 Lot ใช้เงินสดเป็นหลักประกัน ไม่รวมมูลค่าหุ้น เตือนเมื่อ Margin Level ≤ 100% และปิดอัตโนมัติเมื่อ ≤ 50% คำสั่งเดิมจะคง SL และ TP ที่ตั้งไว้ ราคาที่กระโดดข้าม SL อาจทำให้เสียมากกว่างบ</p><div class="error" id="warn"></div><button class="primary" id="apply">บันทึก</button>')
+ const limits=ac.autoLimits||LossGuard.defaults
+ modal('ตั้งค่าความเสี่ยง','<label>ความเสี่ยงต่อคำสั่ง (% ของเงินสดที่ใช้ได้)</label><input type="number" id="bps" min=".01" max="2" step=".01" value="'+bps/100+'"><label>เป้ากำไรต่อความเสี่ยง 1 ส่วน</label><input id="rr" type="number" min=".5" max="5" step=".1" value="'+rr+'"><label>พัก Auto เมื่อขาดทุนสุทธิรายวัน ($)</label><input id="autoDaily" type="number" min=".01" max="1000000" step=".01" value="'+limits.loss/100+'"><label>หรือแพ้ติดกันในวันเดียวกัน (ครั้ง)</label><input id="autoStreak" type="number" min="1" max="20" step="1" value="'+limits.streak+'"><p>นับเฉพาะสถานะจำลองที่ Auto เปิดและปิดแล้ว รวมทุกสัญลักษณ์ในพอร์ตนี้ หากถึงเกณฑ์จะหยุดเปิดใหม่จนเปลี่ยนวันตามเวลาไทย จากนั้นต้องเปิด Auto อีกครั้งเอง SL/TP เดิมยังทำงานเมื่อหน้านี้เปิดและมีราคา</p><p>หุ้นใช้หน่วยเต็ม ทองใช้ขั้นละ 0.01 Lot ใช้เงินสดเป็นหลักประกัน ไม่รวมมูลค่าหุ้น เตือนเมื่อ Margin Level ≤ 100% และปิดอัตโนมัติเมื่อ ≤ 50% คำสั่งเดิมจะคง SL และ TP ที่ตั้งไว้ ราคาที่กระโดดข้าม SL อาจทำให้เสียมากกว่างบ</p><div class="error" id="warn"></div><button class="primary" id="apply">บันทึก</button>')
  $('apply').onclick=()=>{
   const a=+$('bps').value,b=+$('rr').value
   if(a<.01||a>2||b<.5||b>5||!$('bps').checkValidity()||!$('rr').checkValidity())return $('warn').textContent='ความเสี่ยง 0.01–2% และเป้ากำไร 0.5–5 เท่า'
-  bps=Math.round(a*100);rr=b;bot=null;persist();render(true);$('modal').close()
+  const loss=Math.round(Number($('autoDaily').value)*100),streak=Number($('autoStreak').value)
+  if(!Number.isSafeInteger(loss)||loss<1||loss>100000000||!Number.isInteger(streak)||streak<1||streak>20||!$('autoDaily').checkValidity())return $('warn').textContent='ระบุยอดขาดทุน $0.01–1,000,000 และแพ้ติดกัน 1–20 ครั้ง'
+  ac.autoLimits={loss,streak}
+  bps=Math.round(a*100);rr=b;bot=null;checkAutoPause();persist();render(true);$('modal').close()
  }
 }
 $('details').onclick=()=>{
@@ -194,8 +202,16 @@ $('test').onclick=()=>{
   }catch(e){result.textContent=e.message}
  }
 }
+function checkAutoPause(){
+ const guard=LossGuard.account(ac,now())
+ if(bot&&guard.reason){
+  bot=null
+  toast('ถึงเกณฑ์ขาดทุน พัก Auto Trade วันนี้ · คง SL/TP เดิม')
+ }
+ return guard
+}
 function runBot(s){
- if(!bot||bot.s!==s||!ready(s))return
+ if(!bot||bot.s!==s||!ready(s)||checkAutoPause().reason)return
  const [,q]=analyze(s,bot.m)
  if(!q||q.asOf===bot.checked)return
  bot.checked=q.asOf
@@ -214,9 +230,10 @@ function runBot(s){
 }
 $('auto').onclick=()=>{
  if(bot){bot=null;render();return toast('หยุด Auto Trade แล้ว • คง SL/TP เดิม')}
+ if(checkAutoPause().reason)return toast('พัก Auto Trade จนถึงวันถัดไปตามเวลาไทย')
  if(!currentPlan||!ready(sym))return toast('รอข้อมูลสดและแท่งปิดอย่างน้อย 90 แท่ง')
  modal('เปิด Auto Trade จำลอง',stat('สินทรัพย์และกรอบเวลา',sym+' · '+tf+' นาที')+stat('งบเสี่ยงต่อออเดอร์',bps/100+'%')+stat('แผนล่าสุด',action(currentPlan))+'<p>สำหรับทอง คุณสามารถใช้แผงทดสอบสดด้านล่างเพื่อบันทึกสัญญาณโดยไม่เปลี่ยนพอร์ตหลักได้</p><p>AI อาจเปิด Long หรือ Short ทองทันที หรือซื้อหุ้นและประเมินอีกครั้งเมื่อแท่งปิด ระบบขายตามสัญญาณเฉพาะสถานะที่ AI เปิด ทำงานตอนเปิดหน้านี้และได้รับข้อมูลเท่านั้น การปิดหน้านี้จะหยุดการเฝ้า SL/TP ด้วย</p><button id="enable" class="primary">เปิดใช้งานจำลอง</button>')
- $('enable').onclick=()=>{bot={s:sym,m:tf};runBot(sym);render();$('modal').close()}
+ $('enable').onclick=()=>{if(checkAutoPause().reason||!ready(sym))return $('modal').close();bot={s:sym,m:tf};runBot(sym);render();$('modal').close()}
 }
 function processTick(s,p,t,v,previousBar){
  if(!data[s]?.length||t<(seenTick[s]||0)||!Number.isSafeInteger(p)||p<1)return
@@ -224,7 +241,7 @@ function processTick(s,p,t,v,previousBar){
  const old=previousBar??data[s].at(-1).t,before=ac.log[0]
  D.update(data[s],p,t,v)
  if(ready(s)){if(s===GOLD)X.tick(ac,p,t,!!macroAt(now()).lock);else V.tick(ac,s,p,t)}
- if(ac.log[0]!==before){persist();toast(s+' · '+ac.log[0].type+' '+money(ac.log[0].p))}
+ if(ac.log[0]!==before){checkAutoPause();persist();toast(s+' · '+ac.log[0].type+' '+money(ac.log[0].p))}
  if(ac.log[0]===before&&data[s].at(-1).t!==old)runBot(s)
 }
 let cycle=0

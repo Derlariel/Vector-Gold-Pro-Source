@@ -1,3 +1,4 @@
+import './dist/guard.js'
 import {featureVector,logistic} from './ml-lab.mjs'
 import {complete,windowOf} from './strategy-data.mjs'
 const H=6,minute=60000
@@ -18,13 +19,19 @@ export function metrics(trades){
   factor:grossLoss?grossWin/grossLoss:null,noLoss:!grossLoss&&grossWin>0,drawdown:draw/100}
 }
 // Every price and cost is in cents per ounce. Stops and targets are executable side prices.
-export function simulate(bars,signals,step,baseStep,until,rule,cost){
+export function simulate(bars,signals,step,baseStep,until,rule,cost,limits=null){
  const {spread,slip,fee}=cost,trades=[]
- let available=0
- for(const {t,p,atr,k} of signals){
+ let available=0,guard=null,blocked=0,filtered=0,pausedDays=0
+ for(const signal of signals){
+  const {t,p,atr,k}=signal
   if(t<available||t>=until||bars[k]?.t!==t)continue
   const dir=p>=rule.threshold/100?1:p<=(100-rule.threshold)/100?-1:0
   if(!dir)continue
+  if(limits){
+   if(signal.regime!==dir||signal.vote!==dir){filtered++;continue}
+   guard=LossGuard.state(guard,t,limits)
+   if(guard.reason){blocked++;continue}
+  }
   const risk=Math.max(1,Math.ceil(atr*rule.atr))
   const entry=bars[k].o+(dir>0?spread:0)+dir*slip
   const sl=entry-dir*risk,tp=entry+dir*Math.round(risk*rule.rr)
@@ -50,15 +57,21 @@ export function simulate(bars,signals,step,baseStep,until,rule,cost){
   check(Number.isSafeInteger(exit),'BAD_EXIT')
   exit-=dir*slip
   const pnl=dir*(exit-entry)-fee
-  trades.push({t,closed,p,dir,entry,sl,tp,exit,reason,pnl})
+  const trade={t,closed,p,dir,entry,sl,tp,exit,reason,pnl}
+  if(limits){
+   guard=LossGuard.settle(guard,closed,pnl,limits)
+   if(guard.reason)pausedDays++
+   Object.assign(trade,{scores:signal.scores,regime:signal.regime,confirmed:signal.confirmed,pause:guard.reason})
+  }
+  trades.push(trade)
   available=closed
  }
- return {stats:metrics(trades),trades}
+ return {stats:metrics(trades),trades,blocked,filtered,pausedDays}
 }
 export function trainingSet(rows,boundary){
  return rows.filter(r=>r.end<=boundary&&r.y!==null)
 }
-function dataset(raw,base,m){
+export function dataset(raw,base,m){
  const step=m*minute,bars=complete(raw,base,m)
  if(bars.length<190)return []
  const indicators=V.indicators(bars),states=Structure.scan(bars,step)
@@ -74,7 +87,7 @@ function dataset(raw,base,m){
  }
  return rows
 }
-function forecast(rows,from,to){
+export function forecast(rows,from,to){
  const train=trainingSet(rows,from)
  const test=rows.filter(r=>r.t>=from&&r.t<to)
  if(train.length<100||test.length<20||new Set(train.map(r=>r.y)).size<2)return null
@@ -91,7 +104,7 @@ export function choose(candidates){
  const choice=eligible[0]||candidates.find(c=>c.rule===control)
  return {...choice,eligible:eligible.length,positive:!!eligible.length&&score(choice)>0}
 }
-export function optimize(input,options){
+export function optimize(input,options,capture=null){
  const {months,spread,slip,fee}=options
  check([3,6,12].includes(months)&&[spread,slip,fee].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=5000),'SETTINGS')
  const cost={spread,slip,fee}
@@ -109,16 +122,17 @@ export function optimize(input,options){
    return {rule,validation:[run(f1,edges[1],rule).stats,run(f2,edges[2],rule).stats]}
   })
   const pick=choose(settings)
-  candidates.push({m,pick,rows,run,training:[f1.train,f2.train]})
+  candidates.push({m,pick,rows,run,folds:capture?[f1,f2]:null,training:[f1.train,f2.train]})
  }
  check(candidates.length,'TOO_SHORT')
  // Freeze timeframe and parameters before fitting or scoring the last fifth.
  const ranked=candidates.filter(c=>c.pick.positive).sort((a,b)=>
   Math.min(...b.pick.validation.map(x=>x.net))-Math.min(...a.pick.validation.map(x=>x.net)))
  const selected=ranked[0]?.m??null
- const results=candidates.map(({m,pick,rows,run,training})=>{
+ const results=candidates.map(({m,pick,rows,run,training,folds})=>{
   const final=forecast(rows,edges[2],edges[3])
   if(!final)return {m,unavailable:true,...pick}
+  if(capture)capture.set(m,{rows,folds:[...folds,final]})
   const trial=run(final,end,pick.rule),fixed=run(final,end,control)
   return {m,...pick,training:[...training,final.train],holdout:trial.stats,trades:trial.trades,reference:fixed.stats}
  })

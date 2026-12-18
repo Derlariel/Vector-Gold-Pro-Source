@@ -1,3 +1,17 @@
+#lossStatus{margin:7px 0;line-height:1.6}
+.stModes{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px;margin:13px 0}
+.stModes label{font-size:13px;color:#bdc6d3;margin:0;min-width:0}
+.stModes input,.stModes select{display:block;width:100%;margin-top:5px;padding:8px 10px;min-height:39px}
+#stCompare{padding:13px 15px;border:1px solid #2a3541;background:#111820;border-radius:10px;margin:10px 0}
+.stSignals{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;color:#aab6c7;font-size:13px}
+.stSignals strong{color:#66dabb;font-size:15px}
+#stScores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+#stScores div{padding:8px 12px;border-radius:7px;background:#19222c;color:#afbaca;font-size:13px}
+#stScores b{display:block;font-size:19px;color:#eef4fc;font-variant-numeric:tabular-nums}
+#stScores div:last-child{background:#16332f;color:#8ce7d0}
+#stScores div:last-child b{color:#67e6c3}
+#stFilters{font-size:13px}
+@media(max-width:800px){.stModes,#stScores{grid-template-columns:1fr 1fr;gap:8px}.stModes label:first-child{grid-column:1/-1}.stModes label{display:flex;flex-direction:column;justify-content:space-between}}
 .strategy h2 i{color:#47d4b0}
 #stRun{background:#3dd9ae;color:#09261d;font-weight:650;padding:9px 15px}
 .stForm{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:12px;margin:14px 0 8px}

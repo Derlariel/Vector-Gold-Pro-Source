@@ -97,7 +97,7 @@ function validate(ac,o,price,bps){
  if(qty>size(ac,e,sl,bps,s))return 'เกินวงเงินความเสี่ยงต่อคำสั่ง'
  return ''
 }
-function log(ac,o,type,p,t,pnl=null){ac.log.unshift({...o,type,p,t,pnl});ac.log.length=Math.min(500,ac.log.length)}
+function log(ac,o,type,p,t,pnl=null){root.LossGuard?.record(ac,o,pnl,t);ac.log.unshift({...o,type,p,t,pnl});ac.log.length=Math.min(500,ac.log.length)}
 function open(ac,o,p,t){ac.positions[o.s]={...o,e:p,t};ac.cash-=cost(o.s,p,o.qty);log(ac,o,'BUY',p,t)}
 function submit(ac,o,p,t,bps){
  const err=validate(ac,o,p,bps);if(err)return err

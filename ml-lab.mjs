@@ -105,14 +105,14 @@ export function evaluate(rows,prob,spread,step){
 }
 const python=fileURLToPath(new URL(process.platform==='win32'?'./.venv-ml/Scripts/python.exe':'./.venv-ml/bin/python',import.meta.url))
 const trainer=fileURLToPath(new URL('./ml-train.py',import.meta.url))
-export function nativeModels(rows,splits,executable=python){
+export function nativeModels(rows,splits,executable=python,structureOnly=false){
  if(!existsSync(executable))return Promise.resolve({status:'NOT_INSTALLED'})
  return new Promise(resolve=>{
   const child=spawn(executable,['-I',trainer],{windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env,OMP_NUM_THREADS:'1',OPENBLAS_NUM_THREADS:'1'}})
   let stdout='',done=false
   const timer=setTimeout(()=>{child.kill();finish({status:'TIMEOUT'})},60000)
   function finish(result){if(!done){done=true;clearTimeout(timer);resolve(result)}}
-  child.stdout.on('data',chunk=>{stdout+=chunk;if(stdout.length>1500000){child.kill();finish({status:'FAILED'})}})
+  child.stdout.on('data',chunk=>{stdout+=chunk;if(stdout.length>(structureOnly?8500000:1500000)){child.kill();finish({status:'FAILED'})}})
   child.stderr.resume()
   child.stdin.on('error',()=>{})
   child.on('error',()=>finish({status:'FAILED'}))
@@ -123,7 +123,7 @@ export function nativeModels(rows,splits,executable=python){
     finish({status:'READY',...out})
    }catch{finish({status:'FAILED'})}
   })
-  child.stdin.end(JSON.stringify({x:rows.map(r=>r.x),y:rows.map(r=>r.y),folds:splits.map(({stop,start,until})=>[stop,start,until])}))
+  child.stdin.end(JSON.stringify({structureOnly,x:rows.map(r=>r.x),y:rows.map(r=>structureOnly&&r.y===null?-1:r.y),folds:splits.map(({stop,start,until})=>[stop,start,until])}))
  })
 }
 export async function experiment(snapshot,m,trainNative=nativeModels){
