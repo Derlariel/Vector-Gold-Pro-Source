@@ -61,3 +61,9 @@ dialog{color:var(--text);padding:22px;width:min(480px,94vw);max-height:88vh;over
 @media(max-width:1060px){#marginPanel div{flex-direction:column;align-items:flex-start;padding-inline:12px}}
 @media(max-width:780px){#marginPanel{grid-template-columns:1fr 1fr;row-gap:12px}#marginPanel div:nth-child(3){border-left:none}#marginPanel b{font-size:16px}#eventRows{gap:5px}#eventRows button{padding:8px 6px}#eventRows span{white-space:normal}#calendar{padding:12px}}
 
+.mtbutton{border:1px solid #82653a;background:#2d2518;color:#ffdc8b;padding:7px 12px;white-space:nowrap}
+.mtbutton:hover{background:#46381e;color:#ffdf9c}
+#mtHint{grid-column:1/-1;color:#e2cd9d;border:1px solid #5c4d31;background:#1f1d18;padding:10px 16px;border-radius:10px;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:1180px){header{gap:17px}.avatar{display:none}nav{gap:10px}.tools{gap:8px}}
+@media(max-width:780px){.mtbutton{font-size:12px;padding:5px 7px}.tools{gap:4px}.tools .chip{padding:5px;gap:4px}.tools .chip i{display:none}.brand{font-size:20px}.brand svg{width:25px}}
+@media(max-width:375px){.brand svg{display:none}.tools{flex-wrap:wrap}}

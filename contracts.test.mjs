@@ -107,11 +107,11 @@ test('surprises are signed, contradictory secondary signals are flagged',()=>{
  assert.equal(Macro.assess({type:'FOMC',values:[[4,4.25]],tone:-1}).conflict,true)
  assert.equal(Macro.assess({type:'CPI',values:[[null,0]]}).incomplete,true)
 })
-test('TE normalizes payroll suffixes, dates and future actuals',()=>{
- const b={Country:'United States',Event:'Non Farm Payrolls',Date:'2027-01-08T13:30:00',Forecast:'150K',Actual:'0.21M'}
- const x=Macro.decode([b],t)[0]
- assert.deepEqual(x.values[0],[150,null])
- assert.deepEqual(Macro.decode([b],x.t+1)[0].values[0],[150,210])
+test('manual forecast combines with BLS actuals at matching times only',()=>{
+ const actual={type:'NFP',source:'BLS',t,known:t,values:[[null,150]]}
+ const user={type:'NFP',source:'manual',t,known:t-5000,values:[[125,null]]}
+ assert.deepEqual(Macro.merge([actual],[user])[0].values[0],[125,150])
+ assert.equal(Macro.merge([actual],[{...user,t:t+10000}])[0].values[0][1],null)
 })
 test('macro windows use only information available by decision time',()=>{
  const events=[{type:'FOMC',t,values:[[4,4.25]],known:t+95*60000}]

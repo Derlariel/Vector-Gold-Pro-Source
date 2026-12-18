@@ -50,37 +50,12 @@ function context(events,t){
  const result=last?assess(last):null
  return {lock,last,result,block:!!lock||!!result&&(result.incomplete||result.conflict),dir:result?.dir||0}
 }
-function number(raw,jobs){
- if(raw==null)return null
- const s=String(raw).trim().replaceAll(',','').replace('−','-').toUpperCase()
- const m=s.match(/^([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([KM%]?)$/)
- if(!m)return null
- if(!jobs)return 'KM'.includes(m[2])&&m[2]?null:Number(m[1])
- if(m[2]==='%')return null
- return Number(m[1])*(m[2]==='K'?1:m[2]==='M'?1000:.001)
-}
-function decode(rows,now){
- const events=new Map()
- const map={'inflation rate mom':['CPI',0],'core inflation rate mom':['CPI',1],'non farm payrolls':['NFP',0],'unemployment rate':['NFP',1],'average hourly earnings mom':['NFP',2],'fed interest rate decision':['FOMC',0]}
- for(const r of rows){
-  if(r.Country!=='United States')continue
-  const k=String(r.Event||'').toLowerCase().trim()
-  if(!Object.hasOwn(map,k))continue
-  const [type,i]=map[k],str=String(r.Date),t=Date.parse(str+(/Z$|[+-]\d\d:\d\d$/.test(str)?'':'Z'))
-  if(!Number.isFinite(t))continue
-  const id=type+t,e=events.get(id)||{type,t,values:[],source:'TE',known:now}
-  const jobs=type==='NFP'&&i===0
-  e.values[i]=[number(r.Forecast,jobs),t<=now?number(r.Actual,jobs):null]
-  events.set(id,e)
- }
- return [...events.values()].filter(e=>e.values[0])
-}
 function merge(base,extra){
  let out=base.slice()
  for(const e of extra){
   if(!types.includes(e.type)||!has(e.t))continue
   out=out.filter(x=>x.type!==e.type||Math.abs(x.t-e.t)>4*86400000)
-  const original=base.find(x=>x.type===e.type&&x.t===e.t&&x.source==='TE')
+  const original=base.find(x=>x.type===e.type&&x.t===e.t&&['Fed','BLS'].includes(x.source))
   if(original&&e.source==='manual'){
    const values=labels[e.type].map((_,i)=>[0,1].map(j=>e.values?.[i]?.[j]??original.values?.[i]?.[j]??null))
    out.push({...e,values,known:Math.max(e.known,original.known)})
@@ -101,5 +76,5 @@ function reaction(bars,t,asOf){
   return ref&&price?price/ref-1:null
  })
 }
-root.Macro={schedule,types,labels,eastern,assess,context,decode,merge,reaction}
+root.Macro={schedule,types,labels,eastern,assess,context,merge,reaction}
 })(globalThis)

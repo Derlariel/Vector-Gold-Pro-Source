@@ -3,8 +3,8 @@ let socket=null,credentials=null,epoch=0,proxy=false,newsTimer,why='',lastPaint=
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost'
 function resetFeed(useLive,useGold=false){
  persist();epoch++;clearInterval(newsTimer);socket?.close();socket=null;online=false;bot=null
- goldMode=useLive&&useGold
- real=useLive;ac=read(real?(goldMode?'goldPaper':'paper'):'sim',V.account())
+ goldMode=useLive&&useGold;lastQuote=null;$('mtHint').hidden=true
+ real=useLive;ac=read(real?(goldMode?'mt5paper':'paper'):'sim',V.account())
  symbols=[...new Set([...symbols,...Object.keys(ac.positions),...Object.keys(ac.pending)])].filter(x=>/^[A-Z][A-Z0-9.]{0,7}$/.test(x))
  for(const obj of [data,fresh,news,seenTick])for(const k of Object.keys(obj))delete obj[k]
  if(!real){symbols.forEach(initDemo);credentials=null;why=''}

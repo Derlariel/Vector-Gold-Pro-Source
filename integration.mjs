@@ -12,7 +12,9 @@ function el(id){
 }
 for(const [,id] of html.matchAll(/id="([^"]+)"/g))el(id)
 el('kind').value='market'
-const app=vm.createContext({document:{getElementById:el,querySelectorAll:()=>[],addEventListener:noop},localStorage:{getItem:()=>null,setItem:noop},location:{hostname:'localhost'},window:{devicePixelRatio:1,addEventListener:noop},ResizeObserver:class{observe(){}},setInterval:noop,setTimeout:noop,clearTimeout:noop,clearInterval:noop,console,performance})
+// Fix time away from release windows so order tests also run on CPI and FOMC days.
+class TestClock extends Date { static now(){return Date.UTC(2026,11,18,12,0)} }
+const app=vm.createContext({Date:TestClock,document:{getElementById:el,querySelectorAll:()=>[],addEventListener:noop},localStorage:{getItem:()=>null,setItem:noop},location:{hostname:'localhost'},window:{devicePixelRatio:1,addEventListener:noop},ResizeObserver:class{observe(){}},setInterval:noop,setTimeout:noop,clearTimeout:noop,clearInterval:noop,console,performance})
 const run=code=>vm.runInContext(code,app)
 for(const [,f] of html.matchAll(/<script src="(.*?)"/g))vm.runInContext(fs.readFileSync(new URL('./dist/'+f,import.meta.url),'utf8'),app,{filename:f})
 assert.equal(el('sym').textContent,'XAU/USD')
@@ -47,19 +49,19 @@ run('resetFeed(false)')
 assert.equal(el('sym').textContent,'RKLB')
 console.log('OK: render, guard, buy/sell, chart, auto, stop, watch, limit, analysis, backtest, feed isolation')
 // Exercise IEX adapter with synthetic provider frames and a detached data store.
-const sample=[{t:new Date(Date.now()-120000).toISOString(),o:40,h:41,l:39,c:40,v:301}]
+const sample=[{t:new Date(TestClock.now()-120000).toISOString(),o:40,h:41,l:39,c:40,v:301}]
 let feed
 app.EventSource=class {constructor(){feed=this} close(){}}
 app.AbortSignal=AbortSignal
-app.fetch=async url=>({ok:true,json:async()=>url.includes('/news/')?{news:[{headline:'Earnings call',source:'Test',created_at:new Date().toISOString()}]}:{bars:sample}})
+app.fetch=async url=>({ok:true,json:async()=>url.includes('/news/')?{news:[{headline:'Earnings call',source:'Test',created_at:new Date(TestClock.now()).toISOString()}]}:{bars:sample}})
 run('connect(true)')
 const emit=m=>feed.onmessage({data:JSON.stringify([m])})
 emit({T:'subscription'})
 await new Promise(resolve=>setImmediate(resolve))
 assert(run('hold(sym)'));assert(!run('ready(sym)'))
-emit({T:'t',S:'RKLB',p:40.20,t:new Date().toISOString(),s:30})
+emit({T:'t',S:'RKLB',p:40.20,t:new Date(TestClock.now()).toISOString(),s:30})
 assert(run('ready(sym)'));assert.equal(run('price(sym)'),4020)
-emit({T:'t',S:'RKLB',p:50.55,t:new Date(Date.now()-120000).toISOString(),s:30})
+emit({T:'t',S:'RKLB',p:50.55,t:new Date(TestClock.now()-120000).toISOString(),s:30})
 assert.equal(run('price(sym)'),4020)
 feed.onerror()
 assert(!run('ready(sym)'));assert(el('send').disabled)
@@ -83,20 +85,17 @@ el('send').onclick()
 assert.equal(run('ac.positions[GOLD].dir'),-1)
 el('send').onclick()
 assert.equal(run('ac.log[0].pnl'),-30)
-const timeUTC=new Date(Date.now()-3600000).toISOString().slice(0,13)+':00:00'
-app.fetch=async()=>({ok:true,json:async()=>({values:[{datetime:timeUTC,open:'3700',high:'3710',low:'3690',close:'3701'}]})})
-await run("connectGold('')")
-assert.equal(run('price(sym)'),370100);assert(el('send').disabled)
-const goldTick=m=>feed.onmessage({data:JSON.stringify(m)})
-goldTick({event:'price',symbol:'XAU/USD',price:3702.34,timestamp:Math.floor(Date.now()/1000)})
-assert(run('ready(GOLD)'));assert.equal(run('price(GOLD)'),370234)
+const mtNow=TestClock.now()
+const frame={t:mtNow,bid:370210,ask:370245,mid:370227,symbol:'XAUUSDm',session:'12_34',version:'1',bars:[{t:Math.floor(mtNow/60000)*60000,o:370100,h:370500,l:370000,c:370120,v:0}]}
+app.fetch=async()=>({ok:true,json:async()=>frame})
+await run('connectGold()')
+assert(run('ready(GOLD)'));assert.equal(run('price(GOLD)'),370227)
+assert.equal(run('configOnly().spread'),35)
 assert.equal(run("price('NVDA')"),0)
-goldTick({event:'price',symbol:'XAU/USD',price:3611,timestamp:Math.floor(Date.now()/1000)-120})
-assert.equal(run('price(GOLD)'),370234)
-feed.onerror();assert(el('send').disabled)
-console.log('OK: gold form, lot precision, cash, history, stream, stale tick and lockout')
-
-
+assert.equal(el('spread').disabled,true)
+run("applyMT({error:'NO_BRIDGE'})")
+assert(!run('ready(GOLD)'));assert(el('send').disabled)
+console.log('OK: gold form, lot precision, MT5 quote, spread, disconnect')
 run("resetFeed(false);choose(GOLD);review('CPI')")
 el('estimate0').value='0.2';el('reported0').value='0.4'
 el('estimate1').value='0.2';el('reported1').value='0.3'

@@ -2,9 +2,9 @@
 const GOLD=V.gold
 const qtyLabel=o=>o.cf?X.lots(o).toFixed(2)+' lot · '+(o.qty/100).toFixed(2)+' oz':String(o.qty)
 let goldMode=false
-const marketName=()=>real?(goldMode?'XAU/USD · Twelve Data':'IEX'):'ข้อมูลจำลอง'
-function read(k,d){try{return JSON.parse(localStorage.getItem('vector7.'+k))??d}catch{return d}}
-function save(k,v){try{localStorage.setItem('vector7.'+k,JSON.stringify(v))}catch{toast('บันทึกในเบราว์เซอร์ไม่ได้')}}
+const marketName=()=>real?(goldMode?'XAU/USD · MT5 Demo':'IEX'):'ข้อมูลจำลอง'
+function read(k,d){try{return JSON.parse(localStorage.getItem('vectorFree1.'+k))??d}catch{return d}}
+function save(k,v){try{localStorage.setItem('vectorFree1.'+k,JSON.stringify(v))}catch{toast('บันทึกในเบราว์เซอร์ไม่ได้')}}
 let symbols=read('list',Object.keys(D.universe).slice(0,9)).filter(s=>/^[A-Z][A-Z0-9.]{0,7}$/.test(s)),sym=symbols[0],tf=5,tab='positions',selling=false
 let demoStart=read('start',Date.now()),session=read('progress',{}),simTime=session.t||Math.floor(demoStart/300000)*300000+120000
 let bps=read('bps',50),rr=read('rr',2),real=false,online=false,ac=read('sim',V.account()),bot=null,followPlan=true
@@ -14,7 +14,7 @@ function initDemo(s){let a=D.demo(s,demoStart,s==='NVDA'?1:0),tail=session[s]
  data[s]=a
 }
 symbols.forEach(initDemo)
-function persist(){save(real?(goldMode?'goldPaper':'paper'):'sim',ac);save('list',symbols);save('bps',bps);save('rr',rr)
+function persist(){save(real?(goldMode?'mt5paper':'paper'):'sim',ac);save('list',symbols);save('bps',bps);save('rr',rr)
  if(!real){save('start',demoStart);session={t:simTime};for(const s of symbols)session[s]=data[s].slice(-Math.min(1200,Math.ceil((simTime-Math.floor(demoStart/300000)*300000)/60000)+1));save('progress',session)}
 }
 const now=()=>real?Date.now():simTime,price=s=>data[s]?.at(-1)?.c||0,ready=s=>!real||((s===GOLD)===goldMode&&online&&Date.now()-(fresh[s]||0)<90000),hold=s=>news[s]?.some(n=>n.critical&&Date.now()-n.t<30*60000&&Date.now()>=n.t)
@@ -41,7 +41,7 @@ $('list').onclick=e=>{const s=e.target.closest('[data-stock]')?.dataset.stock;if
 function choose(s){direction=1;sym=s;visible=76;selling=false;$('kind').value='market';render(true)}
 function render(reset=false){
  if(goldMode&&online){
-  $('status').textContent=ready(GOLD)?'XAU · Paper':'XAU · รอราคา'
+  $('status').textContent=ready(GOLD)?'MT5 · Paper':'MT5 · รอราคา'
   $('feed').classList.toggle('live',ready(GOLD))
  }
  renderWatch()
@@ -132,7 +132,7 @@ $('tabs').onclick=e=>{const el=e.target.closest('[data-tab]');if(el){tab=el.data
 $('home').onclick=()=>window.scrollTo({top:0,behavior:'smooth'})
 $('history').onclick=()=>{tab='log';ledger();document.querySelector('.ledger').scrollIntoView({behavior:'smooth'})}
 $('export').onclick=()=>{
- const a=document.createElement('a'),csv=['time,symbol,action,direction,lots,leverage,spread,qty,unit,price,sl,tp,pnl,source,feed',...ac.log.map(o=>[new Date(o.t).toISOString(),o.s,o.type,o.dir===-1?'SHORT':'LONG',o.cf?X.lots(o):'',o.leverage||'',o.cf?o.spread/100:'',o.qty/V.scale(o.s),o.s===GOLD?'troy_oz':'share',o.p/100,o.sl/100,o.tp/100,o.pnl==null?'':o.pnl/100,o.auto?'AI':'Manual',real?(goldMode?'TD':'IEX'):'SIM'].join(','))].join('\r\n')
+ const a=document.createElement('a'),csv=['time,symbol,action,direction,lots,leverage,spread,qty,unit,price,sl,tp,pnl,source,feed',...ac.log.map(o=>[new Date(o.t).toISOString(),o.s,o.type,o.dir===-1?'SHORT':'LONG',o.cf?X.lots(o):'',o.leverage||'',o.cf?o.spread/100:'',o.qty/V.scale(o.s),o.s===GOLD?'troy_oz':'share',o.p/100,o.sl/100,o.tp/100,o.pnl==null?'':o.pnl/100,o.auto?'AI':'Manual',real?(goldMode?'MT5 Demo':'IEX'):'SIM'].join(','))].join('\r\n')
  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Vector-paper.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 all('[data-m]').forEach(el=>el.onclick=()=>{tf=+el.dataset.m;all('[data-m]').forEach(x=>x.classList.toggle('selected',x===el));visible=76;render(true)})
@@ -180,8 +180,8 @@ $('details').onclick=()=>{
 }
 $('test').onclick=()=>{
  const selected=sym,minutes=tf
- modal('ทดสอบย้อนหลัง','<p id="dataset"></p><label>นำเข้า CSV ของสินทรัพย์เดียว (ถ้ามี)</label><input id="csv" type="file" accept=".csv"><p class="mini">time,open,high,low,close,volume<br>เวลา ISO 8601 เรียงจากเก่าไปใหม่ 100–3,000 แท่ง</p><button id="run" class="primary">เริ่มทดสอบ</button><div id="result"></div><p class="mini">เริ่มที่ $25,000 ใช้แท่งปิดแล้วเข้าที่ราคาเปิดถัดไป หุ้นหักต้นทุนข้างละ $0.01 ทองใช้ Bid/Ask จาก Spread ที่ตั้งไว้ ถ้าแตะทั้ง SL และ TP ให้นับ SL ก่อน ปิดสถานะที่เหลือเมื่อจบชุดข้อมูล ทองพักตามเวลาข่าวในปฏิทินที่มี ไม่ใช้ผลข่าวย้อนหลัง</p>')
- const a=currentBars.slice(0,-1).slice(-1500),demo=!real
+ modal('ทดสอบย้อนหลัง','<p id="dataset"></p><label>นำเข้า CSV ของสินทรัพย์เดียว (ถ้ามี)</label><input id="csv" type="file" accept=".csv"><p class="mini">time,open,high,low,close,volume<br>เวลา ISO 8601 เรียงจากเก่าไปใหม่ 100–3,000 แท่ง</p><button id="run" class="primary">เริ่มทดสอบ</button><div id="result"></div><p class="mini">เริ่มที่ $25,000 ใช้แท่งปิดแล้วเข้าที่ราคาเปิดถัดไป หุ้นหักต้นทุนข้างละ $0.01 ทองใช้ Spread คงที่ ณ ตอนเริ่มทดสอบ ถ้าแตะทั้ง SL และ TP ให้นับ SL ก่อน ปิดสถานะที่เหลือเมื่อจบชุดข้อมูล ทองพักตามเวลาข่าวในปฏิทินที่มี ไม่ใช้ผลข่าวย้อนหลัง</p>')
+ const a=currentBars.slice(0,-1).slice(-1500),demo=!real,testSpec=configOnly()
  $('dataset').textContent=selected+' · '+minutes+'m · '+a.length+' แท่ง · '+(demo?'ข้อมูลจำลอง':marketName())+' · เสี่ยง '+bps/100+'% · 1 : '+rr
  $('run').onclick=async()=>{
   const file=$('csv').files[0],result=$('result')
@@ -189,8 +189,8 @@ $('test').onclick=()=>{
    if(file?.size>1500000)throw Error('ไฟล์ใหญ่เกิน 1.5 MB')
    const b=file?V.parseCSV(await file.text()):a
    if(b.length<100)throw Error('มีข้อมูลไม่ถึง 100 แท่ง')
-   const r=selected===GOLD?X.backtest(b.map(x=>({...x,v:0})),bps,rr,configOnly(),liveEvents.map(e=>({...e,known:Infinity}))):V.backtest(b,bps,rr,selected),n=r.trades.length
-   result.innerHTML='<h3>'+(file?'CSV ที่นำเข้า':demo?'ผลจากข้อมูลจำลอง':'ผลจาก '+marketName())+' · '+b.length+' แท่ง</h3>'+stat('กำไรสุทธิ',signed(r.net),color(r.net))+stat('จำนวนการซื้อขาย',n)+(selected===GOLD?stat('Long / Short',r.trades.filter(o=>o.dir===1).length+' / '+r.trades.filter(o=>o.dir===-1).length)+stat('แท่งพักช่วงข่าว',r.skipped)+stat('Spread / Leverage',money(configOnly().spread)+' / 1:'+configOnly().leverage):'')+stat('สัดส่วนที่กำไร',n?(100*r.wins/n).toFixed(1)+'%':'—')+stat('ขาดทุนสูงสุดจากจุดสูงสุด',(100*r.dd).toFixed(2)+'%')+'<p>ผลในอดีตไม่ยืนยันผลในอนาคต</p>'
+   const r=selected===GOLD?X.backtest(b.map(x=>({...x,v:0})),bps,rr,testSpec,liveEvents.map(e=>({...e,known:Infinity}))):V.backtest(b,bps,rr,selected),n=r.trades.length
+   result.innerHTML='<h3>'+(file?'CSV ที่นำเข้า':demo?'ผลจากข้อมูลจำลอง':'ผลจาก '+marketName())+' · '+b.length+' แท่ง</h3>'+stat('กำไรสุทธิ',signed(r.net),color(r.net))+stat('จำนวนการซื้อขาย',n)+(selected===GOLD?stat('Long / Short',r.trades.filter(o=>o.dir===1).length+' / '+r.trades.filter(o=>o.dir===-1).length)+stat('แท่งพักช่วงข่าว',r.skipped)+stat('Spread / Leverage',money(testSpec.spread)+' / 1:'+testSpec.leverage):'')+stat('สัดส่วนที่กำไร',n?(100*r.wins/n).toFixed(1)+'%':'—')+stat('ขาดทุนสูงสุดจากจุดสูงสุด',(100*r.dd).toFixed(2)+'%')+'<p>ผลในอดีตไม่ยืนยันผลในอนาคต</p>'
   }catch(e){result.textContent=e.message}
  }
 }

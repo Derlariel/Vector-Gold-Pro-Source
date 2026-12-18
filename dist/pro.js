@@ -4,7 +4,7 @@ if(!X.config(spec))spec={...X.defaults}
 let overrides=read('events',[]),fetched=read('calendar-feed',[]),liveEvents=Macro.merge(Macro.merge(Macro.schedule,fetched),overrides)
 const asset=()=>sym===GOLD
 const goldSettings=()=>ac.positions[GOLD]||ac.pending[GOLD]||spec
-const configOnly=()=>{const {contract,leverage,spread}=goldSettings();return {contract,leverage,spread}}
+const configOnly=()=>{const {contract,leverage,spread}=goldSettings();return {contract,leverage,spread:goldMode&&lastQuote?lastQuote.ask-lastQuote.bid:spread}}
 const macroAt=t=>Macro.context(liveEvents,t)
 function displayMoney(x){return Number.isFinite(x)?money(x):'—'}
 function parseGold(){
@@ -36,7 +36,7 @@ function goldTicket(){
  $('buyform').hidden=!!active;$('sellform').hidden=!active
  $('leverage').value=o.leverage;$('contract').value=o.contract
  if(document.activeElement!==$('spread'))$('spread').value=(o.spread/100).toFixed(2)
- for(const k of ['leverage','contract','spread'])$(k).disabled=!!active
+ for(const k of ['leverage','contract','spread'])$(k).disabled=!!active||(goldMode&&k==='spread')
  $('buy').disabled=$('sell').disabled=!!active
  if(active)showSide(active.dir)
  let err=!ok?'รอราคาทองล่าสุด':X.check(ac,o,mid,bps,!!ctx.lock)
@@ -72,7 +72,7 @@ function setupSpec(){
  const next={leverage:+$('leverage').value,contract:+$('contract').value,spread:Math.round(100*+$('spread').value)}
  if(!X.config(next)||$('spread').value===''||$('spread').validity.stepMismatch){toast('ระบุ Spread $0–50 ต่อ oz ทีละ $0.01');$('spread').value=(spec.spread/100).toFixed(2);return}
  if(ac.pending[GOLD]||ac.positions[GOLD])return
- spec=next;save('contract',spec);if(bot?.s===GOLD)bot=null
+ if(goldMode)next.spread=spec.spread;spec=next;save('contract',spec);if(bot?.s===GOLD)bot=null
  render(true)
 }
 for(const k of ['leverage','contract','spread'])$(k).onchange=setupSpec
@@ -103,10 +103,10 @@ function review(type='CPI',selected){
  const titles={CPI:'เงินเฟ้อทั่วไปและพื้นฐาน',NFP:'ตลาดแรงงานสหรัฐฯ',FOMC:'ดอกเบี้ยและท่าทีของ Fed'}
  const help={CPI:'ตัวเลขสูงกว่าคาดอาจเพิ่มความคาดหวังดอกเบี้ยสูงและกดดันทอง ให้น้ำหนัก Core CPI มากกว่า CPI ทั่วไป',NFP:'งานและค่าจ้างที่สูงกว่าคาดอาจกดดันทอง ส่วนอัตราว่างงานที่สูงกว่าคาดให้ทิศตรงข้าม ใช้หน่วยพันตำแหน่ง เช่น 150 คือ 150,000',FOMC:'เปรียบเทียบขอบบนของกรอบดอกเบี้ยเป็น % ท่าทีเข้มงวดกว่าคาดอาจกดดันทอง ระบุท่าทีเองหลังอ่านแถลงการณ์และฟังช่วงแถลงข่าว'}
  const links={CPI:'https://www.bls.gov/schedule/news_release/cpi.htm',NFP:'https://www.bls.gov/schedule/news_release/empsit.htm',FOMC:'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'}
- let html='<div class="econTabs">'+Macro.types.map(k=>'<button data-econ="'+k+'" class="'+(type===k?'chosen':'')+'">'+k+'</button>').join('')+'</div><h3>'+titles[type]+'</h3><label>รอบประกาศ · เวลาไทย</label><select id="release">'+events.map(x=>'<option value="'+x.t+'" '+(x.t===e.t?'selected':'')+'>'+eventTime(x.t)+' · '+({TE:'Trading Economics',calendar:'ปฏิทิน',manual:'กรอกเอง'}[x.source]||'')+'</option>').join('')+'</select><label>เวลาประกาศ หรือแก้เพื่อเพิ่มรอบ</label><input type="datetime-local" id="when" value="'+localInput(e.t)+'">'
+ let html='<div class="econTabs">'+Macro.types.map(k=>'<button data-econ="'+k+'" class="'+(type===k?'chosen':'')+'">'+k+'</button>').join('')+'</div><h3>'+titles[type]+'</h3><label>รอบประกาศ · เวลาไทย</label><select id="release">'+events.map(x=>'<option value="'+x.t+'" '+(x.t===e.t?'selected':'')+'>'+eventTime(x.t)+' · '+({BLS:'BLS',Fed:'Fed',calendar:'ปฏิทิน',manual:'กรอกเอง'}[x.source]||'')+'</option>').join('')+'</select><label>เวลาประกาศ หรือแก้เพื่อเพิ่มรอบ</label><input type="datetime-local" id="when" value="'+localInput(e.t)+'">'
  html+=Macro.labels[type].map((label,i)=>'<label>'+label+'</label><div class="dual"><input type="number" step="any" id="estimate'+i+'" placeholder="คาดการณ์" value="'+(e.values?.[i]?.[0]??'')+'"><input type="number" step="any" id="reported'+i+'" placeholder="ประกาศจริง" value="'+(e.values?.[i]?.[1]??'')+'"></div>').join('')
  if(type==='FOMC')html+='<label>ท่าทีเทียบคาด</label><select id="tone"><option value="0">ไม่ระบุ / ตามคาด</option><option value="1">เข้มงวดขึ้น · Hawkish</option><option value="-1">ผ่อนคลายขึ้น · Dovish</option></select>'
- html+='<div id="impact"></div><p>'+help[type]+'</p><div id="macroError" class="error"></div><button class="primary" id="commitNews">บันทึกรอบประกาศ</button><button id="undoNews">ลบค่าที่กรอกเองของรอบนี้</button><p class="mini">ลองใส่ตัวเลขเพื่อดูสถานการณ์ได้ทันที ระบบใช้เฉพาะค่าที่บันทึกแล้ว ห้ามบันทึกค่าจริงล่วงหน้า เมื่อตัวเลขขัดกันหรือยังไม่ครบคู่หลัก AI จะพักเปิด 3 ชั่วโมง ผลวิเคราะห์เป็นสมมติฐาน ไม่คาดการณ์ราคาแน่นอน</p><p class="mini">ช่วงพักเปิดทั้ง Manual และ AI ก่อนและหลังข่าว '+(type==='FOMC'?'30 / 90':'15 / 30')+' นาที ยกเลิก Limit ที่รอเมื่อได้รับราคาช่วงพัก คง SL/TP และปิดมือได้</p><p><a target="_blank" rel="noopener" href="'+links[type]+'">ปฏิทินทางการ</a> · ฉบับ 18 ธ.ค. 2026 ถึงสิ้นปี 2027</p><button id="syncNews">ดึงผลและค่าคาดการณ์จาก Trading Economics</button><div class="mini" id="syncStatus"></div>'
+ html+='<div id="impact"></div><p>'+help[type]+'</p><div id="macroError" class="error"></div><button class="primary" id="commitNews">บันทึกรอบประกาศ</button><button id="undoNews">ลบค่าที่กรอกเองของรอบนี้</button><p class="mini">ลองใส่ตัวเลขเพื่อดูสถานการณ์ได้ทันที ระบบใช้เฉพาะค่าที่บันทึกแล้ว ห้ามบันทึกค่าจริงล่วงหน้า เมื่อตัวเลขขัดกันหรือยังไม่ครบคู่หลัก AI จะพักเปิด 3 ชั่วโมง ผลวิเคราะห์เป็นสมมติฐาน ไม่คาดการณ์ราคาแน่นอน</p><p class="mini">ช่วงพักเปิดทั้ง Manual และ AI ก่อนและหลังข่าว '+(type==='FOMC'?'30 / 90':'15 / 30')+' นาที ยกเลิก Limit ที่รอเมื่อได้รับราคาช่วงพัก คง SL/TP และปิดมือได้</p><p><a target="_blank" rel="noopener" href="'+links[type]+'">ปฏิทินทางการ</a> · ฉบับ 18 ธ.ค. 2026 ถึงสิ้นปี 2027</p><button id="syncNews">ดึงค่าจริงล่าสุดจาก BLS / Fed</button><div class="mini" id="syncStatus">ดึงเฉพาะค่าจริง กรอกค่าคาดการณ์เอง หากไม่มีข้อมูลจะไม่เดาตัวเลข</div>'
  const reaction=goldMode&&e.t<t?Macro.reaction(data[GOLD]||[],e.t,t):[]
  if(reaction.some(x=>x!==null)){
   html+='<h3>การเปลี่ยนแปลงของ XAU/USD</h3><p class="mini">เทียบราคาปิดก่อนประกาศกับราคาหลังประกาศจากฟีดทอง เหตุการณ์อื่นอาจส่งผลในช่วงเดียวกัน</p>'
@@ -136,22 +136,28 @@ function review(type='CPI',selected){
  }
  $('undoNews').hidden=e.source!=='manual'
  $('undoNews').onclick=()=>{overrides=overrides.filter(x=>x.type!==type||x.t!==e.t);saveEvents()}
- $('syncNews').onclick=async()=>{const msg=$('syncStatus');msg.textContent='กำลังตรวจข้อมูล';const ok=await syncMacro();if(ok)review(type);else msg.textContent='ใช้เซิร์ฟเวอร์ในเครื่องพร้อม TE_API_KEY และตรวจสอบสิทธิ์ปฏิทิน หากยังไม่มีข้อมูล ให้กรอกค่าด้านบน'}
+ $('syncNews').onclick=async()=>{const msg=$('syncStatus');msg.textContent='กำลังตรวจข้อมูล';const rows=await syncMacro();const event=rows?.find?.(x=>x.type===type)
+ if(!msg.isConnected)return
+ if(!event){msg.textContent='ยังดึงค่ารอบนี้ไม่ได้ เปิดผ่าน Start-Vector.cmd หรือกรอกค่าจริงเอง';return}
+ if(event.t!==e.t){msg.textContent='มีผลล่าสุดวันที่ '+eventTime(event.t)+' · เลือกรอบดังกล่าวในรายการเพื่อดูข้อมูล';return}
+ for(let i=0;i<event.values.length;i++)if(event.values[i][1]!==null&&$('reported'+i).value==='')$('reported'+i).value=event.values[i][1]
+ preview();msg.textContent='ดึงข้อมูล '+event.source+' สำเร็จ · '+eventTime(event.t)+' · รักษาค่าที่กรอกเองไว้'}
 }
 async function syncMacro(){
  if(!local)return false
  try{
   const res=await fetch('/macro',{cache:'no-store',signal:AbortSignal.timeout(15000)})
   if(!res.ok)return false
-  const rows=Macro.decode(await res.json(),Date.now())
+  const rows=(await res.json()).filter(e=>['BLS','Fed'].includes(e.source)&&Macro.types.includes(e.type)&&e.t<=Date.now()&&Array.isArray(e.values))
   if(!rows.length)return false
   fetched=Macro.merge(fetched,rows);save('calendar-feed',fetched)
   liveEvents=Macro.merge(Macro.merge(Macro.schedule,fetched),overrides)
-  render();return true
+  render();return rows
  }catch{return false}
 }
 $('eventRows').onclick=e=>{const k=e.target.closest('[data-event]')?.dataset.event;if(k)review(k)}
 $('openNews').onclick=()=>review()
+if(local)syncMacro()
 setInterval(()=>{if(goldMode&&online&&liveEvents.some(e=>Math.abs(e.t-Date.now())<10800000))syncMacro()},120000)
 
 

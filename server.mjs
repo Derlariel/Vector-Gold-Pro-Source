@@ -1,10 +1,11 @@
 import http from 'node:http'
+import {mt5Snapshot,releases} from './free-data.mjs'
 import fs from 'node:fs'
 const port=Number(process.env.PORT||4147),host='127.0.0.1',origin='http://'+host+':'+port
 const key=process.env.APCA_API_KEY_ID,secret=process.env.APCA_API_SECRET_KEY
 const enabled=key?.startsWith('PK')&&!!secret
-const files=['index.html','desk.css','app.js','chart.js','ui.js','data.js','live.js','engine.js','gold.js','contracts.js','macro.js','pro.js']
-const tdKey=process.env.TWELVE_DATA_API_KEY
+const files=['index.html','desk.css','app.js','chart.js','ui.js','data.js','live.js','engine.js','mt5.js','contracts.js','macro.js','pro.js']
+
 const server=http.createServer(async(req,res)=>{
  const send=(code,body)=>{res.writeHead(code);res.end(body)}
  if(req.method!=='GET'||req.headers.host!==host+':'+port||req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')return send(403,'Forbidden')
@@ -16,45 +17,18 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Type',(path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8')
   return send(200,fs.readFileSync(new URL('./dist/'+path,import.meta.url)))
  }
- if(['gold/min','gold/hour','gold/stream'].includes(path)){
-  if(!tdKey)return send(503,'Gold feed not configured')
-  const auth=encodeURIComponent(tdKey)
-  if(path!=='gold/stream'){
-   const query=path==='gold/min'?'interval=1min&outputsize=5000':'interval=1h&outputsize=240'
-   try{
-    const reply=await fetch('https://api.twelvedata.com/time_series?symbol=XAU%2FUSD&timezone=UTC&'+query+'&apikey='+auth,{redirect:'error',signal:AbortSignal.timeout(15000)})
-    const json=await reply.json()
-    res.setHeader('Content-Type','application/json')
-    return Array.isArray(json.values)?send(200,JSON.stringify({values:json.values})):send(502,'{}')
-   }catch{return send(502,'{}')}
+ if(path==='mt5'){
+  res.setHeader('Content-Type','application/json')
+  try{return send(200,JSON.stringify(await mt5Snapshot(url.searchParams.get('version'))))}
+  catch(error){
+   const reason=['INVALID','CLOCK','HISTORY','NO_BRIDGE'].includes(error.message)?error.message:'NO_BRIDGE'
+   return send(200,JSON.stringify({error:reason}))
   }
-  res.writeHead(200,{'Content-Type':'text/event-stream','Connection':'keep-alive'})
-  res.write(': ready\n\n')
-  const ws=new WebSocket('wss://ws.twelvedata.com/v1/quotes/price?apikey='+auth)
-  ws.onopen=()=>ws.send(JSON.stringify({action:'subscribe',params:{symbols:'XAU/USD'}}))
-  ws.onmessage=e=>{
-   try{
-    const {event,symbol,timestamp,price,status}=JSON.parse(e.data)
-    if(event==='price'||event==='subscribe-status')res.write('data: '+JSON.stringify({event,symbol,timestamp,price,status})+'\n\n')
-   }catch{res.end()}
-  }
-  const timer=setInterval(()=>{if(ws.readyState===1)ws.send('{"action":"heartbeat"}')},10000)
-  ws.onclose=ws.onerror=()=>res.end()
-  res.on('close',()=>{clearInterval(timer);ws.close()})
-  return
  }
  if(path==='macro'){
-  const token=process.env.TE_API_KEY
-  if(!token)return send(503,'Calendar not configured')
-  const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
-  try{
-   const u='https://api.tradingeconomics.com/calendar/country/united%20states/'+day(-40)+'/'+day(60)+'?f=json&c='+encodeURIComponent(token)
-   const r=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(12000)})
-   const rows=await r.json()
-   if(!r.ok||!Array.isArray(rows))return send(502,'[]')
-   res.setHeader('Content-Type','application/json')
-   return send(200,JSON.stringify(rows.filter(x=>x.Country==='United States').map(({Date,Country,Event,Forecast,Actual})=>({Date,Country,Event,Forecast,Actual}))))
-  }catch{return send(502,'[]')}
+  res.setHeader('Content-Type','application/json')
+  const rows=await releases()
+  return send(200,JSON.stringify(rows))
  }
  if(!enabled)return send(503,'Paper API keys not configured')
  const match=/^data\/(bars|news)\/([A-Z][A-Z0-9.]{0,7})$/.exec(path)
@@ -84,4 +58,4 @@ const server=http.createServer(async(req,res)=>{
  ws.onclose=ws.onerror=()=>res.end()
  res.on('close',()=>{clearInterval(timer);ws.close()})
 })
-server.listen(port,host,()=>console.log('Vector local '+origin+' · Paper data '+(enabled?'configured':'offline')))
+server.listen(port,host,()=>console.log('Vector local '+origin+' · Free mode / optional IEX '+(enabled?'configured':'offline')))
