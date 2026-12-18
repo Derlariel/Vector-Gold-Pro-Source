@@ -2,7 +2,7 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0d12"><title>Vector • Free Edition</title>
 <link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="journal.css"><link rel="icon" href="data:,">
-<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="strategy.css"><link rel="stylesheet" href="decision.css"></head><body>
+<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="strategy.css"><link rel="stylesheet" href="decision.css"><link rel="stylesheet" href="capital.css"></head><body>
 <header><div class="brand"><svg width="35" height="34" viewBox="0 0 38 34"><path fill="currentColor" d="M0 3h9l10 19 10-19h9L21 33h-5z"/><path d="M13 3h12l-6 11z" fill="currentColor"/></svg>Vector</div>
 <nav><button class="active" id="home"><i data-i="grid"></i>เทอร์มินัล</button><button id="test"><i data-i="flask"></i>ทดสอบย้อนหลัง</button><button id="history"><i data-i="clock"></i>ประวัติคำสั่ง</button></nav>
 <div class="tools"><button id="mtDemo" class="mtbutton">MT5 Demo</button><button id="feed" class="chip"><b class="dot"></b><span id="status">ข้อมูลจำลอง</span><i data-i="down"></i></button><button id="settings" title="ตั้งค่าความเสี่ยง"><i data-i="gear"></i></button><div class="avatar">KP</div></div></header>
@@ -84,6 +84,37 @@
   <p>เครื่องคำนวณแยกจาก Forward Test และ Auto Trade ใช้ 0.01 lot ตามขั้นของ Vector คิดมาร์จินจากราคา Ask × จำนวนออนซ์ ÷ เลเวอเรจ ค่าเริ่มต้น 34.06 บาทต่อดอลลาร์อ้างอิง ธปท. 18 ธ.ค. 2569 ปรับเองได้ จำนวนเงินนี้เป็นเพียงประมาณการ ต้องตรวจขั้นต่ำและมาร์จินของโบรกเกอร์อีกครั้ง</p>
  </details>
 </section>
+<section class="lab capital">
+ <div class="labHead">
+  <h2><i data-i="layers"></i>Small Capital <small>4 พอร์ตจำลอง · XAU/USD</small></h2>
+  <div class="labTools"><button id="capToggle">พักเปิดใหม่</button><button id="capCSV" disabled><i data-i="download"></i>CSV</button><button id="capReset">เริ่มรอบใหม่</button></div>
+ </div>
+ <p id="capStatus" role="status"></p>
+ <div class="capForm">
+  <label>สัญญาจำลอง<select id="capContract"><option value="1">1 oz / lot</option><option value="10">10 oz / lot</option><option value="100">100 oz / lot</option></select></label>
+  <label>Leverage<select id="capLev"><option value="100">1:100</option><option value="50">1:50</option><option value="20">1:20</option><option value="10">1:10</option><option value="5">1:5</option><option value="2">1:2</option><option value="1">1:1</option></select></label>
+  <label>บาท / USD<input type="number" id="capFX" min="0.01" max="1000" step="0.0001" value="34.06"></label>
+  <label>เสี่ยงต่อไม้ (%)<input type="number" id="capRisk" min="0.01" max="2" step="0.01" value="1"></label>
+  <button id="capApply">ใช้กับไม้ถัดไป</button>
+ </div>
+ <p id="capConfig"></p>
+ <div id="capAccounts"></div>
+ <details id="capPreview" open><summary>ลองคำนวณ Lot ก่อนเปิด · ไม่บันทึกออเดอร์</summary>
+  <div class="capTry">
+   <label>ตำแหน่ง<select id="capDir"><option value="1">Buy</option><option value="-1">Sell</option></select></label>
+   <label>ระยะ SL ($ / oz)<input type="number" id="capGap" min="0.01" max="10000" step="0.01" value="5"></label>
+   <button id="capATR" disabled>ใช้ระยะจาก Live AI</button>
+   <span id="capBasis"></span>
+  </div>
+  <div class="labScroll" id="capTable"></div>
+ </details>
+ <details><summary id="capCount">ประวัติพอร์ตทุนเล็ก</summary><div class="labScroll" id="capLog"></div></details>
+ <details><summary>การจำกัดความเสี่ยงและข้อจำกัดของการจำลอง</summary>
+  <p>เมื่อเชื่อม MT5 Demo ทั้งสี่พอร์ตจะใช้สัญญาณเดียวกันจาก Live AI โดยแยกยอดเงินและสถานะออกจากพอร์ตหลัก เลือกขนาดสัญญาจำลองเองได้ ขนาด 1 และ 10 oz เป็นสมมติฐาน ไม่มีการเปลี่ยนสเปกของโบรกเกอร์หรือส่งคำสั่งไป MT5</p>
+  <p>ระบบปัด Lot ลงทีละ 0.01 เพื่อให้ขาดทุนตามระยะ SL ไม่เกินงบ และมาร์จินรวม Spread ไม่เกินยอดเงิน หากแม้แต่ 0.01 lot ยังไม่ผ่านจะปฏิเสธ ค่าเริ่มต้นเสี่ยง 1% ของยอดปิดล่าสุด พักเปิดใหม่เมื่อขาดทุนสุทธิถึง 3% ของยอดต้นวัน หรือแพ้ติดกัน 3 ครั้งในวันเดียวกันตามเวลาไทย กฎพักของ Live AI ยังคงมีผล</p>
+  <p>กำไรขาดทุนคิดที่ Bid/Ask และค่าเงินตอนเข้า ปิดตาม SL, TP, ครบ 6 แท่ง หรือ Equity เหลือไม่เกิน 50% ของมาร์จิน ราคากระโดดข้าม SL อาจทำให้เสียเกินงบ ไม่รวมค่าคอมฯ และ Swap การพักเปิดใหม่ยังติดตามไม้เดิม หากปิดหน้า หยุด Live AI หรือฟีดขาด จะไม่นับผลไม้ที่ค้าง</p>
+ </details>
+</section>
 <section class="lab">
  <div class="labHead"><h2><i data-i="flask"></i>Model Lab <small>XAU/USD</small></h2>
  <div class="labTools"><select id="labTF" aria-label="กรอบเวลาสำหรับฝึกโมเดล"><option value="1">1m</option><option selected value="5">5m</option><option value="15">15m</option><option value="60">1h</option></select>
@@ -158,4 +189,4 @@
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
 <script src="guard.js"></script><script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
-<script src="lab.js"></script><script src="strategy.js"></script><script src="decision-core.js"></script><script src="decision.js"></script></body></html>
+<script src="lab.js"></script><script src="strategy.js"></script><script src="decision-core.js"></script><script src="decision.js"></script><script src="capital.js"></script><script src="capital-ui.js"></script></body></html>

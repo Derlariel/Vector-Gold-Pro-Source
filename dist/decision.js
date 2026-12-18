@@ -61,6 +61,7 @@
  function stop(msg){
   epochId++;pending=false;waiting=null;retry=0;candle=0;historyTime=0
   if(Decision.interrupt(b))persistBook()
+  window.CapitalPanel?.status(quote,enabled)
   paint(null,msg)
  }
  function offline(){
@@ -110,6 +111,7 @@
  }
  let waiting=null
  function receive(q){
+  window.CapitalPanel?.onQuote(q,enabled)
   if(waiting&&waiting.epoch===epochId){
    const {signal:s,at}=waiting
    if(Math.floor(q.t/(s.m*60000))*s.m*60000!==s.t){waiting=null}
@@ -121,7 +123,7 @@
     waiting=null;quote=q
     if(Decision.tick(b,q))persistBook()
     const row=Decision.record(b,s,q,macroAt(q.t))
-    if(row){candle=s.t;active=row;persistBook();current()}
+    if(row){candle=s.t;active=row;persistBook();current();window.CapitalPanel?.onSignal(row,q)}
    }
   }
   return update(q)

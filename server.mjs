@@ -7,7 +7,7 @@ import fs from 'node:fs'
 const port=Number(process.env.PORT||4147),host='127.0.0.1',origin='http://'+host+':'+port
 const key=process.env.APCA_API_KEY_ID,secret=process.env.APCA_API_SECRET_KEY
 const enabled=key?.startsWith('PK')&&!!secret
-const files=['index.html','desk.css','app.js','guard.js','structure.js','chart.js','ui.js','data.js','live.js','engine.js','mt5.js','contracts.js','macro.js','pro.js','forward.js','journal.js','journal.css','lab.js','lab.css','strategy.js','strategy.css','decision-core.js','decision.js','decision.css']
+const files=['index.html','desk.css','app.js','guard.js','structure.js','chart.js','ui.js','data.js','live.js','engine.js','mt5.js','contracts.js','macro.js','pro.js','forward.js','journal.js','journal.css','lab.js','lab.css','strategy.js','strategy.css','decision-core.js','decision.js','decision.css','capital.js','capital-ui.js','capital.css']
 
 const server=http.createServer(async(req,res)=>{
  const send=(code,body)=>{res.writeHead(code);res.end(body)}

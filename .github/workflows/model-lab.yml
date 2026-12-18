@@ -7,6 +7,8 @@ on:
       - 'strategy*.mjs'
       - 'ensemble*.mjs'
       - 'decision*.mjs'
+      - 'capital.test.mjs'
+      - 'dist/capital.css'
       - 'dist/decision.css'
       - 'dist/strategy.css'
       - 'structure.test.mjs'
@@ -36,7 +38,7 @@ jobs:
       - name: Run local tests without market credentials
         shell: pwsh
         run: |
-          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs','strategy.test.mjs','ensemble.test.mjs','decision.test.mjs') {
+          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs','strategy.test.mjs','ensemble.test.mjs','decision.test.mjs','capital.test.mjs') {
             node $file
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

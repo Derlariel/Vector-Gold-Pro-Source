@@ -125,7 +125,7 @@ test('HTTP route rejects cross-origin and unmarked POSTs and serves local strate
  const invalid=await request('/decision?minutes=60','POST',{'x-vector-lab':'1'})
  assert.equal(invalid.status,422)
  assert.equal(JSON.parse(invalid.body).error,'TIMEFRAME')
- for(const f of ['/strategy.css','/strategy.js','/decision.css','/decision.js','/decision-core.js'])assert.equal((await request(f)).status,200)
+ for(const f of ['/strategy.css','/strategy.js','/decision.css','/decision.js','/decision-core.js','/capital.js','/capital-ui.js','/capital.css'])assert.equal((await request(f)).status,200)
  const good=await request(path,'POST',{'x-vector-lab':'1'})
  assert.equal(good.status,200)
  assert.equal(JSON.parse(good.body).count,bars.length-1)

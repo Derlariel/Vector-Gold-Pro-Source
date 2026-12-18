@@ -1,0 +1,45 @@
+.capital h2 i{color:#62e0c0}
+.capital .labTools button{padding:8px 12px}
+#capToggle,#capApply{background:#203d38;color:#63ebc2;font-weight:600;border:1px solid #30534e}
+#capReset{color:#abb8c9}
+#capStatus,#capConfig,#capBasis{font-size:13px;color:#a9b6c8}
+.capForm,.capTry{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-top:14px}
+.capForm label,.capTry label{margin:0;min-width:0;flex:1;color:#b9c6d4;font-size:13px}
+.capForm input,.capForm select,.capTry input,.capTry select{display:block;width:100%;margin-top:5px;padding:7px 10px;height:38px;font-variant-numeric:tabular-nums}
+.capForm button,.capTry button{padding:7px 14px;height:38px;border-radius:7px}
+.capTry label{max-width:180px}
+#capATR{color:#c5bafe;background:#232236}
+#capBasis{align-self:center;margin-top:17px}
+#capAccounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+#capAccounts article{display:block;padding:13px 15px;background:#131b24;border-radius:10px;border:1px solid #283443;color:#b6c3d0;font-variant-numeric:tabular-nums}
+#capAccounts article>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 8px;margin-top:6px;font-size:13px}
+#capAccounts b{font-weight:600;color:#e3ecf8}
+#capAccounts .capHead{margin:0 0 12px;align-items:center}
+#capAccounts .capHead b{font-size:15px}
+#capAccounts .capHead span{border-radius:5px;background:#222f3b;padding:3px 7px;font-size:12px}
+#capAccounts strong{color:#ecf3ff;font-size:23px;line-height:1.55}
+#capAccounts small{background:none;margin:0 0 0 4px;padding:0;font-size:13px}
+#capAccounts article p{border-top:1px solid #26323e;padding-top:9px;margin-top:11px;font-size:13px}
+.capital details{padding-top:10px;border-top:1px solid #222e37}
+#capTable td,#capLog td{padding:9px;font-size:13px}
+#capTable td:first-child,#capLog td:first-child{color:#e6edf7}
+#capTable .capOk{color:#64dfba}
+#capTable .capNo{color:#f6ba81}
+#capTable tr> :first-child{position:sticky;left:0;background:#11151b}
+#capTable,#capLog{margin-top:10px}
+@media(max-width:1180px){#capAccounts{grid-template-columns:repeat(2,minmax(0,1fr))}.capTry #capBasis{margin:0;flex-basis:100%}}
+@media(max-width:780px){
+ .capForm,.capTry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .capForm button,.capTry button,#capBasis{grid-column:1/-1}
+ .capTry label{max-width:none}
+ #capAccounts{gap:8px}
+ #capAccounts article{padding:11px}
+ #capAccounts strong{font-size:19px;display:block}
+ #capAccounts .capHead{min-height:48px;align-items:start;flex-direction:column}
+ #capTable td,#capTable th{font-size:12px;padding:8px 5px}
+ #capAccounts small{margin:0}
+ #capAccounts article>div{font-size:12px}
+ #capAccounts .capHead{margin-bottom:6px}
+}
+@media(max-width:365px){#capAccounts{grid-template-columns:1fr}}
+
