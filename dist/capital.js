@@ -137,5 +137,5 @@
   }
   return lines.join('\r\n')
  }
- root.Capital={seeds,defaults,valid,create,plan,daily,allowance,accept,tick,floating,csv}
+ root.Capital={seeds,defaults,valid,create,amount,plan,daily,allowance,accept,tick,floating,csv}
 })(globalThis)

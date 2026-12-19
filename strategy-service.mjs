@@ -31,6 +31,16 @@ export async function runStrategy(req,query){
  if(!historical&&!['single','ensemble'].includes(options.mode))return {error:'SETTINGS'}
  if(!(historical?['cache','csv','archive','public']:['cache','csv','feed']).includes(source))return {error:'SETTINGS'}
  if(historical){
+  if(query.has('adaptive')){
+   if(query.get('adaptive')!=='1')return {error:'SETTINGS'}
+   const cfg={zone:query.get('zone')}
+   if(!['NY7','UTC','UTC2','UTC3','ICT'].includes(cfg.zone))return {error:'SETTINGS'}
+   for(const name of ['contract','fx','bps','leverage']){
+    if(!/^[1-9]\d{0,7}$/.test(query.get(name)))return {error:'SETTINGS'}
+    cfg[name]=Number(query.get(name))
+   }
+   options.adaptive=cfg
+  }
   options.threshold=Number(query.get('threshold')??60)
   if(![55,60].includes(options.threshold))return {error:'SETTINGS'}
  }

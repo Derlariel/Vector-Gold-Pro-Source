@@ -20,8 +20,12 @@ console.log('Ensemble with chronological folds and higher-timeframe confirmation
 const decision=await predict({bars,t:bars.at(-1).t,session:'synthetic',symbol:'XAUUSD'},1)
 assert(decision.scores.length===3&&decision.confirmed<=decision.t&&decision.trainEnd<=decision.t)
 console.log('Live AI synthetic closed-bar prediction OK')
-const research=await walk(await archive(),{months:60,mode:'trees',threshold:55,spread:15,slip:2,fee:0})
+const research=await walk(await archive(),{months:60,mode:'trees',threshold:55,spread:15,slip:2,fee:0,
+ adaptive:{zone:'NY7',contract:1,leverage:100,fx:340600,bps:100}})
 assert.equal(research.folds.length,7)
+assert.equal(research.adaptive.folds.length,7)
+assert.equal(research.adaptive.accounts.length,4)
+console.log('Phase 11 H1 archive ensemble',research.adaptive.accounts.map(a=>[a.seed,a.n,a.net]))
 assert(research.versions.XGBoost&&research.versions.LightGBM)
 assert(research.folds.every(f=>Number.isFinite(f.brier)))
 console.log('H1 walk-forward with XGBoost and LightGBM OK',JSON.stringify({stats:research.stats,holdout:research.folds.at(-1).stats}))

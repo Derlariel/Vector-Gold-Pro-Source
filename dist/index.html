@@ -179,6 +179,39 @@
   <p>Monte Carlo สุ่มเทรดสุทธิที่ปิดแล้วเป็นกลุ่มละ 5 รายการแบบคืนตัวอย่าง รักษาจำนวนเทรดต่อรอบเดิม วัด Drawdown เมื่อปิดรายการ ตัวเลขอิงเฉพาะตัวอย่างเดิม ผลนี้ไม่เปลี่ยน Live AI หรือพอร์ตจำลอง และไม่เปิดใช้เงินจริง</p>
  </details>
 </section>
+<section class="lab strategy" id="adaptiveLab">
+ <div class="labHead">
+  <h2><i data-i="spark"></i>Phase 11 · พอร์ตทุนเล็ก <small>H1 + H4</small></h2>
+  <div class="labTools"><button id="wfReplay" disabled>จำลอง 4 พอร์ต</button><button id="wfPortfolio" disabled><i data-i="download"></i>CSV พอร์ต</button></div>
+ </div>
+ <p>ใช้ราคา โมเดล เกณฑ์เข้า และต้นทุนจาก <a href="#historyLab">Phase 10</a> ทั้งสองปุ่มคำนวณพร้อมกัน แยกจากพอร์ตที่กำลังใช้งาน</p>
+ <div class="stForm">
+  <label>เวลาของแท่งราคา<select id="wfZone"><option value="NY7">นิวยอร์ก + 7 ชม. (สมมติ)</option><option value="UTC">UTC</option><option value="UTC2">UTC+2 คงที่</option><option value="UTC3">UTC+3 คงที่</option><option value="ICT">ไทย UTC+7</option></select></label>
+  <label>oz / lot<select id="wfContract"><option>1</option><option>10</option><option>100</option></select></label>
+  <label>Leverage<select id="wfLeverage"><option value="100">1:100</option><option value="50">1:50</option><option value="20">1:20</option><option value="10">1:10</option><option value="1">1:1</option></select></label>
+  <label>บาท / USD<input id="wfFX" type="number" required min="0.01" max="1000" step="0.0001" value="34.06"></label>
+  <label>เสี่ยงต่อไม้ (%)<input id="wfRisk" type="number" required min="0.01" max="2" step="0.01" value="1"></label>
+ </div>
+ <p id="wfState" role="status">ตรวจเขตเวลาของไฟล์ก่อนจำลอง</p>
+ <div id="wfAdaptive" hidden>
+  <p id="wfVerdict"></p>
+  <div class="labScroll"><table><thead><tr><th>ทุน ฿</th><th>ก่อนกรอง · ไม้</th><th>ก่อนกรอง · สุทธิ ฿</th><th>หลังกรอง · ไม้</th><th>ปฏิเสธขนาด / พัก</th><th>สุทธิ ฿</th><th>คงเหลือ ฿</th><th>Max DD ฿</th><th>เกินงบจริงในแบบจำลอง</th></tr></thead><tbody id="wfAccounts"></tbody></table></div>
+  <h3>แนวโน้ม H4 ในช่วงทดสอบ</h3>
+  <div id="wfTrend"></div><p id="wfRejected"></p>
+  <h3>ราคาทองหลังประกาศ · ทั้งช่วงข้อมูล</h3>
+  <div class="labScroll"><table><thead><tr><th>ข่าว</th><th>วัดได้ / ประกาศ</th><th>ผลตอบแทนเฉลี่ย</th><th>ขนาดการเปลี่ยนแปลงเฉลี่ย</th><th>สัดส่วนที่ขึ้น</th></tr></thead><tbody id="wfNews"></tbody></table></div>
+  <p>นับ 3 แท่ง H1 เต็มตั้งแต่เวลาเปิดแท่งแรกที่ไม่ก่อนประกาศ ข้ามช่วงข้อมูลขาด ตัวเลขนี้บอกการเคลื่อนไหวในช่วงนั้น ยังแยกผลของข่าวอื่นไม่ได้</p>
+  <details><summary>ดูหลักฐานก่อนอนุญาต Long / Short แต่ละรอบ</summary>
+   <div class="labScroll"><table><thead><tr><th>เริ่มรอบ</th><th>โมเดล</th><th>Long · ไม้ / เฉลี่ย $</th><th>Short · ไม้ / เฉลี่ย $</th><th>1 oz ก่อน / หลัง</th></tr></thead><tbody id="wfGates"></tbody></table></div>
+  </details>
+ </div>
+ <details><summary>กฎจำลอง อัตราแลกเปลี่ยน และเวลาข่าว</summary>
+  <p>ต้องตรงกับแนวโน้ม H4 ที่ปิดแล้ว งด Sideway และช่วง 2 ชั่วโมงหลังประกาศ CPI, NFP, FOMC ตามปฏิทินปี 2017–2026 งดนอกช่วงปฏิทิน เวลาเริ่มต้นสมมติว่าเร็วกว่านิวยอร์ก 7 ชั่วโมงและปรับเวลาออมแสงตามสหรัฐฯ ใช้วันประกาศ ไม่ใช้ตัวเลขคาดการณ์หรือค่าที่แก้ไขภายหลัง</p>
+  <p>เทียบ ATR กับค่าเฉลี่ย 72 แท่งก่อนหน้า เมื่อต่ำกว่า 0.8 เท่าใช้ SL 1.3 ATR และ TP 1.8R ช่วงปกติใช้ 1.6 ATR และ 2R ตั้งแต่ 1.3 เท่าใช้ 2 ATR และ 1.5R ตั้งแต่ 2 เท่างดเปิด</p>
+  <p>ก่อนกรองใช้กฎข้างต้น หลังกรองเพิ่มเงื่อนไขให้โมเดลและทิศนั้นมีรายการจำลอง 1 oz ไม่ซ้อนกันอย่างน้อย 10 ไม้จากรอบก่อน และกำไรเฉลี่ยหลังต้นทุนมากกว่าค่าคลาดเคลื่อนมาตรฐานของค่าเฉลี่ย 1 เท่า เป็นเกณฑ์ทดลอง ไม่รับประกันกำไร</p>
+  <p>จำลองขั้นต่ำและขั้นเพิ่ม 0.01 lot ปัดลง เผื่องบถึง SL รวมค่าคอมฯ และ Slippage ขาออก ตรวจมาร์จิน พักเมื่อเสีย 3% หรือแพ้ 3 ครั้งติดในวันไทย ใช้ FX คงที่ คิด Drawdown จากยอดปิด ไม่รวม Swap และการบังคับปิดของโบรกเกอร์ ราคากระโดดอาจทำให้เสียเกินงบ</p>
+ </details>
+</section>
 <section class="lab strategy">
  <div class="labHead"><h2><i data-i="trend"></i>Strategy Lab <small>XAU/USD · 1 oz</small></h2>
   <div class="labTools"><button id="stRun">ทดสอบกลยุทธ์</button><button id="stExport" disabled><i data-i="download"></i>CSV</button></div>
@@ -233,4 +266,4 @@
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
 <script src="safety.js"></script><script src="guard.js"></script><script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
-<script src="lab.js"></script><script src="strategy.js"></script><script src="robustness.js"></script><script src="decision-core.js"></script><script src="decision.js"></script><script src="capital.js"></script><script src="safety-ui.js"></script><script src="capital-ui.js"></script></body></html>
+<script src="lab.js"></script><script src="strategy.js"></script><script src="adaptive.js"></script><script src="robustness.js"></script><script src="decision-core.js"></script><script src="decision.js"></script><script src="capital.js"></script><script src="safety-ui.js"></script><script src="capital-ui.js"></script></body></html>

@@ -4,7 +4,8 @@
  const date=t=>new Date(t).toISOString().slice(0,16).replace('T',' ')
  const usd=n=>n==null?'—':(n<0?'−':'')+'$'+Math.abs(n).toFixed(2)
  const net=s=>s.trades?usd(s.net):'—'
- const controls=['Source','Period','Threshold','Mode','File','Spread','Slip','Fee','Refresh']
+ const controls=['Source','Period','Threshold','Mode','File','Spread','Slip','Fee','Refresh','Zone','Contract','Leverage','FX','Risk']
+ const panel=window.HistoryPortfolio
  const errors={
   DOWNLOAD:'ดาวน์โหลดจาก GitHub ไม่สำเร็จหรือข้อมูลไม่ตรงกับต้นฉบับที่ตรวจไว้ ลองใช้ชุดที่แนบมาหรือ MT5',
   NO_CACHE:'ไม่พบแคช H1 และ M1 ของ MetaQuotes-Demo ชุดเดียว ลองใช้ CSV จาก MT5',
@@ -16,7 +17,7 @@
   TOO_LARGE:'ไฟล์ใหญ่เกิน 16 MB',
   NOT_INSTALLED:'ให้เปิด Setup-ML.cmd ก่อนใช้ Ensemble หรือเลือก Logistic',
   BUSY:'Strategy Lab กำลังทำงาน กรุณาลองใหม่เมื่อเสร็จ',
-  SETTINGS:'ตรวจต้นทุนให้อยู่ระหว่าง $0–50 และมีทศนิยมไม่เกิน 2 ตำแหน่ง',
+  SETTINGS:'ตรวจค่าพอร์ตและต้นทุน $0–50 ทศนิยมไม่เกิน 2 ตำแหน่ง',
   TIMEOUT:'ใช้เวลานานเกินกำหนด ลองลดจำนวนปี'
  }
  const warnings={SHORT:'ประวัติสั้นกว่าที่เลือก',SMALL:'ตัวอย่างน้อยกว่า 100 เทรดรวมหรือ 20 เทรดในช่วงสุดท้าย',
@@ -25,6 +26,7 @@
  let report,ready=false
  function clear(){
   report=null
+  panel.clear()
   el('Report').hidden=true
   el('Export').disabled=true
   el('Status').textContent=ready?'พร้อมทดสอบ · แยกจากการเทรดจำลอง':''
@@ -63,6 +65,7 @@
   const m=r.mc
   el('MC').textContent=m?['จบขาดทุน '+(m.loss*100).toFixed(1)+'% ของรอบจำลอง','สุทธิ P5 / P50 / P95 '+[m.p05,m.median,m.p95].map(usd).join(' / '),
     'Drawdown P95 '+usd(m.dd95)].join(' · '):'มีไม่ถึง 10 รายการ จึงไม่ประเมินการกระจายของผลตอบแทน'
+  panel.render(r)
   el('Report').hidden=false
   el('Export').disabled=false
  }
@@ -71,38 +74,41 @@
   clear()
   el('History').textContent=''
   el('Chart').hidden=true
+  el('Replay').disabled=true
   const source=el('Source').value,body=source==='csv'?el('File').files[0]:undefined
-  if(source==='csv'&&!body){el('Status').textContent='เลือกไฟล์ CSV ทองคำ H1 จาก MT5';el('Run').disabled=true;return}
-  if(body?.size>16777216){el('Status').textContent=errors.TOO_LARGE;el('Run').disabled=true;return}
+  if(source==='csv'&&!body){el('State').textContent=el('Status').textContent='เลือกไฟล์ CSV ทองคำ H1 จาก MT5';el('Run').disabled=true;return}
+  if(body?.size>16777216){el('State').textContent=el('Status').textContent=errors.TOO_LARGE;el('Run').disabled=true;return}
   for(const key of [...controls,'Run'])el(key).disabled=true
   el('Status').textContent=preview?'กำลังตรวจแท่งราคา…':'กำลังฝึกและประเมินทีละช่วง…'
+  el('State').textContent=preview?'กำลังตรวจแหล่งข้อมูล…':'กำลังจำลองพอร์ต…'
   try{
    const cents=k=>preview?0:Math.round(el(k).valueAsNumber*100)
    const q=new URLSearchParams({source,mode:preview?'preview':el('Mode').value,months:el('Period').value,
     threshold:el('Threshold').value,spread:cents('Spread'),fee:cents('Fee'),slip:cents('Slip')})
+   if(!preview)panel.settings(q)
    const response=await fetch('/strategy-lab?'+q,{method:'POST',headers:{'x-vector-lab':'1'},body})
    const data=await response.json()
    if(data.error)throw Error(data.error)
    chart(data.info)
-   if(preview)el('Status').textContent=ready?'พร้อมทดสอบ · ราคาย้อนหลังตามเวลาต้นทาง':errors.TOO_SHORT
+   if(preview)el('State').textContent=el('Status').textContent=ready?'พร้อมทดสอบ · ราคาย้อนหลังตามเวลาต้นทาง':errors.TOO_SHORT
    else{
     render(data)
     el('Status').textContent='ทดสอบแล้ว '+data.folds.length+' ช่วง · กัน 6 เดือนท้ายตั้งแต่ '+date(data.folds.at(-1).from)+' · หน่วย USD ต่อ 1 oz'
    }
   }catch(e){
-   el('Status').textContent=errors[e.message]||'ประมวลผลไม่สำเร็จ ตรวจเซิร์ฟเวอร์และโมเดล แล้วกดอ่านประวัติใหม่'
+   el('State').textContent=el('Status').textContent=errors[e.message]||'ประมวลผลไม่สำเร็จ ตรวจเซิร์ฟเวอร์และโมเดล แล้วกดอ่านประวัติใหม่'
    // Allow a retry with a different model or costs after a training failure.
    ready=!preview
   }finally{
    for(const key of controls)el(key).disabled=false
-   el('Run').disabled=!ready
+   el('Replay').disabled=el('Run').disabled=!ready
   }
  }
  el('Source').onchange=()=>{el('File').hidden=el('Source').value!=='csv';request(true)}
  el('Period').onchange=el('File').onchange=el('Refresh').onclick=()=>request(true)
- for(const k of ['Threshold','Mode','Spread','Slip','Fee'])el(k).oninput=clear
- el('Run').onclick=()=>{
-  for(const k of ['Spread','Slip','Fee'])if(!el(k).reportValidity())return
+ for(const k of ['Threshold','Mode','Spread','Slip','Fee','Zone','Contract','Leverage','FX','Risk'])el(k).oninput=clear
+ el('Replay').onclick=el('Run').onclick=()=>{
+  for(const k of ['Spread','Slip','Fee','FX','Risk'])if(!el(k).reportValidity())return
   request(false)
  }
  el('Export').onclick=()=>{

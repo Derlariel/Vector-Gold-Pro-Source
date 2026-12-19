@@ -14,6 +14,7 @@ Vector-Strategy-*.csv
 Vector-Ensemble-*.csv
 Vector-Decision-*.csv
 Vector-Walk-*.csv
+Vector-Replay-*.csv
 Vector-Capital-*.csv
 XAUUSD*.csv
 *.hc

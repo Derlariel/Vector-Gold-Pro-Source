@@ -6,6 +6,7 @@ on:
       - 'ml-*.mjs'
       - 'strategy*.mjs'
       - 'robustness*.mjs'
+      - 'adaptive*.mjs'
       - 'history/**'
       - 'ensemble*.mjs'
       - 'decision*.mjs'
@@ -45,7 +46,7 @@ jobs:
       - name: Run local tests without market credentials
         shell: pwsh
         run: |
-          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs','strategy.test.mjs','ensemble.test.mjs','decision.test.mjs','capital.test.mjs','safety.test.mjs','robustness.test.mjs') {
+          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs','strategy.test.mjs','ensemble.test.mjs','decision.test.mjs','capital.test.mjs','safety.test.mjs','robustness.test.mjs','adaptive.test.mjs') {
             node $file
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

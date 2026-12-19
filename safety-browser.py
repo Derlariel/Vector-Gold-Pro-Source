@@ -70,12 +70,25 @@ def exercise():
         assert page.locator("#wfBody tr").count() == 7
         assert "77 " in page.inner_text("#wfNet")
         assert "24.3%" in page.inner_text("#wfMC")
+        assert page.locator("#wfAccounts tr").count() == 4
+        assert page.locator("#wfGates tr").count() == 7
+        assert page.locator("#wfNews tr").count() == 3
+        assert "-3.21" in page.inner_text("#wfAccounts")
+        assert "300.00" in page.inner_text("#wfAccounts")
+        with page.expect_download() as replay:
+            page.click("#wfPortfolio")
+        assert replay.value.suggested_filename == "Vector-Replay-archive-55-60m.csv"
+        with open(replay.value.path(), encoding="utf8") as csv:
+            data = csv.read()
+            assert "before,300,24," in data and "after,300,0," in data and "FOMC," in data
         assert page.locator("body").evaluate("(e)=>e.scrollWidth") <= 390
         with page.expect_download() as download:
             page.click("#wfExport")
         assert download.value.suggested_filename == "Vector-Walk-archive-55-60m.csv"
         page.select_option("#wfThreshold", "60")
         assert page.locator("#wfReport").is_hidden()
+        assert page.locator("#wfAdaptive").is_hidden()
+        assert page.is_disabled("#wfPortfolio")
         assert not errors, errors
         assert page.evaluate(state + ".cash") == 29829
         assert page.evaluate(state + ".recovered") == 1

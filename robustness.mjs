@@ -1,4 +1,5 @@
 // Phase 10. Source timestamps are wall-clock times. Every range is [from, to).
+import {research} from './adaptive.mjs'
 import {monthsBack} from './strategy-data.mjs'
 import {dataset,forecast,simulate,control,metrics,trainingSet} from './strategy.mjs'
 import {regimes,attach,splitIndexes} from './ensemble.mjs'
@@ -79,6 +80,7 @@ export async function walk(input,options,trainer=nativeModels){
   native=await trainer(rows,splits,undefined,true)
   check(native.status==='READY',native.status==='NOT_INSTALLED'?'NOT_INSTALLED':'MODEL_FAILED')
  }
+ const lab=options.adaptive?research(bars,options.adaptive,rule,cost):null
  const folds=[],trades=[],stress=[]
  let previous
  for(const [i,split] of splits.entries()){
@@ -107,6 +109,7 @@ export async function walk(input,options,trainer=nativeModels){
    folds.push({from,to,holdout:to===info.end,train:train.length,chosen,val,...current,delta:current.brier-val,
     logistic:scores.Logistic.brier,stats:metrics(batch)})
   }
+  lab?.fold(candidates,chosen,from,to)
   previous=scores
  }
  const stats=metrics(trades),hold=folds.at(-1)
@@ -117,6 +120,6 @@ export async function walk(input,options,trainer=nativeModels){
  if(hold.brier>=hold.base)warnings.push('BASE')
  if(hold.stats.net<=0||stats.net<=0)warnings.push('NET')
  if(metrics(stress).net<=0)warnings.push('COST')
- return {info,mode,rule,versions:native?.versions,edges,cost,limits,folds,stats,stress:metrics(stress),mc:monteCarlo(trades),warnings,
+ return {adaptive:lab?.report(),info,mode,rule,versions:native?.versions,edges,cost,limits,folds,stats,stress:metrics(stress),mc:monteCarlo(trades),warnings,
   trades:trades.map(({t,closed,dir,entry,sl,tp,exit,reason,pnl})=>({t,closed,dir,entry,sl,tp,exit,reason,pnl}))}
 }

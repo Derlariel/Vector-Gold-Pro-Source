@@ -49,3 +49,13 @@
 #wfReport #wfMC{margin-top:4px;color:#d4deeb;line-height:1.7}
 #historyLab .stModes label,#historyLab input{min-width:0;max-width:100%}
 @media(max-width:930px){#wfRefresh{align-self:end;font-size:13px}}
+
+#adaptiveLab a{color:#79dcca}
+#wfReplay{background:#b9acfc;color:#160e2f;font-weight:650;padding:9px 15px}
+#wfVerdict{border-left:3px solid #e1aa52;background:#28231b;color:#f3d39a;padding:10px 14px;margin:12px 0}
+#adaptiveLab h3{font-size:16px;color:#d6cbff;margin:16px 0 8px}
+#wfTrend{display:flex;flex-wrap:wrap;gap:8px}
+#wfTrend span{background:#1c232e;border:1px solid #2a3541;padding:7px 10px;border-radius:8px;color:#ccd6e2}
+#wfTrend span:first-child{color:#65e1c2}
+#wfTrend span:nth-child(2){color:#fa9aa8}
+#adaptiveLab p{line-height:1.65}
