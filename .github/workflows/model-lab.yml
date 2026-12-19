@@ -5,6 +5,8 @@ on:
     paths:
       - 'ml-*.mjs'
       - 'strategy*.mjs'
+      - 'robustness*.mjs'
+      - 'history/**'
       - 'ensemble*.mjs'
       - 'decision*.mjs'
       - 'capital.test.mjs'
@@ -43,7 +45,7 @@ jobs:
       - name: Run local tests without market credentials
         shell: pwsh
         run: |
-          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs','strategy.test.mjs','ensemble.test.mjs','decision.test.mjs','capital.test.mjs','safety.test.mjs') {
+          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs','strategy.test.mjs','ensemble.test.mjs','decision.test.mjs','capital.test.mjs','safety.test.mjs','robustness.test.mjs') {
             node $file
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
@@ -55,5 +57,5 @@ jobs:
         run: |
           python -m venv .venv-ml
           .\.venv-ml\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-ml.txt
-      - name: Train both models on synthetic bars
+      - name: Train both models on synthetic bars and the public H1 archive
         run: node ml-smoke.mjs

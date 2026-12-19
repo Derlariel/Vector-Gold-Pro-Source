@@ -1,5 +1,7 @@
-// Runs on synthetic data only, including in CI. No MetaTrader account or network needed.
+// Runs on synthetic data and the included public price history, including in CI. No MetaTrader account or network needed.
 import './dist/data.js'
+import {archive} from './strategy-data.mjs'
+import {walk} from './robustness.mjs'
 import {compareEnsemble} from './ensemble.mjs'
 import {predict} from './decision.mjs'
 import {experiment} from './ml-lab.mjs'
@@ -18,3 +20,8 @@ console.log('Ensemble with chronological folds and higher-timeframe confirmation
 const decision=await predict({bars,t:bars.at(-1).t,session:'synthetic',symbol:'XAUUSD'},1)
 assert(decision.scores.length===3&&decision.confirmed<=decision.t&&decision.trainEnd<=decision.t)
 console.log('Live AI synthetic closed-bar prediction OK')
+const research=await walk(await archive(),{months:60,mode:'trees',threshold:55,spread:15,slip:2,fee:0})
+assert.equal(research.folds.length,7)
+assert(research.versions.XGBoost&&research.versions.LightGBM)
+assert(research.folds.every(f=>Number.isFinite(f.brier)))
+console.log('H1 walk-forward with XGBoost and LightGBM OK',JSON.stringify({stats:research.stats,holdout:research.folds.at(-1).stats}))

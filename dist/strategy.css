@@ -35,3 +35,17 @@
 #stLatest{font-variant-numeric:tabular-nums}
 @media(max-width:930px){.stForm{grid-template-columns:1fr 1fr;gap:8px}.stForm label:first-child{grid-column:1/-1}.stForm label{min-width:0}#stDetail{margin-left:0}.stLine{gap:6px}}
 
+
+#historyLab{min-width:0}
+#wfRun{background:#45dcb6;color:#0b2420;font-weight:650;padding:9px 15px}
+#wfRefresh{align-self:end;min-height:39px;border:1px solid #384352;background:#1b222d}
+#wfStatus,#wfHistory{line-height:1.6;font-size:14px}
+#wfHistory{color:#e7c990}
+#wfChart{background:#0e131a;border-radius:9px;padding:9px 12px;margin-top:8px;border:1px solid #282e37}
+#wfChart svg{width:100%;height:98px;display:block}
+#wfChart div{display:flex;justify-content:space-between;flex-wrap:wrap;color:#b6bfce;font-size:12px;margin-top:5px}
+#wfNote{padding:10px 14px;border-left:3px solid #e1aa52;background:#28231b;color:#f3d39a;line-height:1.65;margin-bottom:10px}
+#wfReport h3{font-size:16px;color:#c7bdff;margin:16px 0 4px}
+#wfReport #wfMC{margin-top:4px;color:#d4deeb;line-height:1.7}
+#historyLab .stModes label,#historyLab input{min-width:0;max-width:100%}
+@media(max-width:930px){#wfRefresh{align-self:end;font-size:13px}}

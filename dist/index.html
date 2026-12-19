@@ -147,6 +147,38 @@
   <p>เปิด Setup-ML.cmd จากโฟลเดอร์โปรเจกต์เพื่อติดตั้งโมเดลเสริมฟรี จากนั้นกดเริ่มเปรียบเทียบอีกครั้ง ข้อมูลราคาอยู่ในเครื่อง ผลในอดีตไม่รับประกันผลครั้งต่อไป</p>
  </details>
 </section>
+<section class="lab strategy" id="historyLab">
+ <div class="labHead"><h2><i data-i="flask"></i>Phase 10 · ทดสอบย้อนหลัง <small>XAU/USD · H1</small></h2>
+  <div class="labTools"><button id="wfRun" disabled>เริ่ม Walk-forward</button><button id="wfExport" disabled><i data-i="download"></i>CSV</button></div>
+ </div>
+ <div class="stModes">
+  <label>ประวัติราคา<select id="wfSource"><option value="archive">ชุดที่แนบมา · 2017–2022</option><option value="public">โหลดจาก GitHub · 2020–2025</option><option value="cache">MT5 Demo · H1 ในเครื่อง</option><option value="csv">นำเข้า CSV · XAUUSD H1</option></select></label>
+  <label>นับจากแท่งสุดท้าย<select id="wfPeriod"><option value="60">5 ปี</option><option value="48">4 ปี</option><option value="36">3 ปี</option></select></label>
+  <label>โมเดลที่นำมาเทียบ<select id="wfMode"><option value="walk">Logistic</option><option value="trees">Logistic และ Ensemble</option></select></label>
+ </div>
+ <input type="file" id="wfFile" hidden accept=".csv,.tsv,.txt" aria-label="ประวัติ XAUUSD H1 จาก MT5">
+ <p id="wfHistory"></p><div id="wfChart" hidden></div>
+ <div class="stForm">
+  <label>เกณฑ์ Long / Short<select id="wfThreshold"><option value="60">60% / 40% · ตั้งต้น</option><option value="55">55% / 45% · ทดลอง</option></select></label>
+  <label>Spread ($)<input id="wfSpread" type="number" value="0.15" min="0" max="50" step="0.01" required></label>
+  <label>Slippage / ข้าง ($)<input id="wfSlip" type="number" value="0.02" min="0" max="50" step="0.01" required></label>
+  <label>ค่าคอมฯ ไปกลับ ($)<input id="wfFee" type="number" value="0.00" min="0" max="50" step="0.01" required></label>
+  <button id="wfRefresh">อ่านประวัติใหม่</button>
+ </div>
+ <p id="wfStatus" role="status">กำลังตรวจประวัติราคาในเครื่อง</p>
+ <div id="wfReport" hidden>
+  <div class="labMetrics"><div><span>สุทธิทุกช่วงทดสอบ · 1 oz</span><b id="wfNet"></b></div><div><span>ขาดทุนจากจุดสูงสุด</span><b id="wfDD"></b></div><div><span>สุทธิเมื่อต้นทุน ×2</span><b id="wfStress"></b></div></div>
+  <p id="wfNote"></p>
+  <div class="labScroll"><table><thead><tr><th>ทดสอบ 6 เดือนตั้งแต่</th><th>โมเดล</th><th>ฝึก / วัดผล</th><th>Brier รอบก่อน</th><th>Brier ทดสอบ</th><th>ผลต่าง</th><th>ค่าฐาน</th><th>Long / Short</th><th>สุทธิ $</th><th>Max DD $</th></tr></thead><tbody id="wfBody"></tbody></table></div>
+  <h3>Monte Carlo · 5,000 รอบ</h3><p id="wfMC"></p>
+ </div>
+ <details><summary>ที่มาของข้อมูล วิธีตรวจ Overfitting และข้อจำกัด</summary>
+  <p>ชุดที่แนบมาจาก ejtraderLabs/historical-data ปิดท้ายเดือน มี.ค. 2022 ตัวเลือก GitHub จะดาวน์โหลดข้อมูลสาธารณะของ FeziweMelvin ถึง มิ.ย. 2025 แยกจากชุดแรกและจำไว้จนปิดเซิร์ฟเวอร์ สองชุดมีบางช่วงซ้อนกัน เส้นทองแสดงราคาปิดสุดท้ายของแต่ละวันที่มีข้อมูล ใช้เวลาตามต้นทาง ช่วงขาดรวมวันหยุด ไม่เติมราคา สำหรับข้อมูลใหม่เลือกแคช MetaQuotes-Demo หรือส่งออกจาก MT5 ที่ Symbols → Bars → XAUUSD → H1 → Request → Export แล้วเลือก CSV ที่นี่ ตรวจชื่อสินทรัพย์ด้วยตัวเอง ไฟล์อยู่ในเครื่องเท่านั้น</p>
+  <p>ฝึกจากอดีตอย่างน้อยประมาณ 1 ปี ทำนายทิศทางอีก 6 ชั่วโมง เลือกด้วย Brier ต่ำสุดของ 6 เดือนก่อนหน้าแล้วฝึกใหม่ทุก 6 เดือน รุ่น -75 ให้น้ำหนักโมเดล 75% และสัดส่วนขึ้นในชุดฝึก 25% รุ่น Ensemble ต้องติดตั้ง Setup-ML.cmd ก่อน แถวสุดท้ายกันไว้ตรวจครั้งสุดท้าย ถ้าลองเปลี่ยนค่าหลังเห็นผล ให้ถือว่าเป็นการสำรวจ</p>
+  <p>Brier ต่ำดีกว่า ค่าฐานใช้สัดส่วนขึ้นในชุดฝึก ถ้าคะแนนแย่ลงและแพ้ค่าฐาน อาจเกิด Overfitting หรือตลาดเปลี่ยน เทรดจำลอง 1 oz ใช้แนวโน้ม H4, SL 1.6 ATR, TP 2R และพักเมื่อเสียสุทธิ $25 หรือแพ้ติดกัน 3 ครั้งต่อวัน คิดต้นทุนคงที่ ไม่มี Swap ข่าวหรือมาร์จิน ปิดสถานะเมื่อจบรอบ</p>
+  <p>Monte Carlo สุ่มเทรดสุทธิที่ปิดแล้วเป็นกลุ่มละ 5 รายการแบบคืนตัวอย่าง รักษาจำนวนเทรดต่อรอบเดิม วัด Drawdown เมื่อปิดรายการ ตัวเลขอิงเฉพาะตัวอย่างเดิม ผลนี้ไม่เปลี่ยน Live AI หรือพอร์ตจำลอง และไม่เปิดใช้เงินจริง</p>
+ </details>
+</section>
 <section class="lab strategy">
  <div class="labHead"><h2><i data-i="trend"></i>Strategy Lab <small>XAU/USD · 1 oz</small></h2>
   <div class="labTools"><button id="stRun">ทดสอบกลยุทธ์</button><button id="stExport" disabled><i data-i="download"></i>CSV</button></div>
@@ -201,4 +233,4 @@
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
 <script src="safety.js"></script><script src="guard.js"></script><script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
-<script src="lab.js"></script><script src="strategy.js"></script><script src="decision-core.js"></script><script src="decision.js"></script><script src="capital.js"></script><script src="safety-ui.js"></script><script src="capital-ui.js"></script></body></html>
+<script src="lab.js"></script><script src="strategy.js"></script><script src="robustness.js"></script><script src="decision-core.js"></script><script src="decision.js"></script><script src="capital.js"></script><script src="safety-ui.js"></script><script src="capital-ui.js"></script></body></html>

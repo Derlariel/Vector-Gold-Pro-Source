@@ -13,6 +13,7 @@ Vector-Structure-*.csv
 Vector-Strategy-*.csv
 Vector-Ensemble-*.csv
 Vector-Decision-*.csv
+Vector-Walk-*.csv
 Vector-Capital-*.csv
 XAUUSD*.csv
 *.hc

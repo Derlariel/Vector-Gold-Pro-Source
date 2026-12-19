@@ -2,6 +2,8 @@
 // Cache 502 is an observed layout, not a public API. Fail closed on any mismatch.
 import {readdir,stat,readFile} from 'node:fs/promises'
 import path from 'node:path'
+import {gunzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
 import './dist/engine.js'
 const minute=60000
 function check(ok,code='INVALID_HISTORY'){if(!ok)throw Error(code)}
@@ -15,7 +17,7 @@ function validate(bars,step){
  return bars
 }
 export function decodeCache(b,m){
- check([1,5].includes(m)&&b.length>=432&&b.readUInt16LE(0)===502&&b.toString('utf16le',132,156)==='HistoryCache')
+ check([1,5,60].includes(m)&&b.length>=432&&b.readUInt16LE(0)===502&&b.toString('utf16le',132,156)==='HistoryCache')
  const n=b.readUInt32LE(428),stride=n*8+4
  check(n>=100&&n<=1000000&&b.length>=428+n*60+32)
  for(let k=0;k<=6;k++)check(b.readUInt32LE(428+stride*k)===n)
@@ -38,10 +40,10 @@ export function complete(bars,base,m){
  }
  return V.aggregate(bars,m).filter(b=>count.get(b.t)===m/base)
 }
-export function verifyOverlap(one,five){
+export function verifyOverlap(one,five,m=5){
  const byTime=new Map(five.map(b=>[b.t,b]))
  let checked=0
- for(const v of complete(one,1,5)){
+ for(const v of complete(one,1,m)){
   const match=byTime.get(v.t)
   if(!match)continue
   check(['o','h','l','c'].every(k=>v[k]===match[k]),'CACHE_MISMATCH')
@@ -50,28 +52,37 @@ export function verifyOverlap(one,five){
  check(checked>=100,'NO_OVERLAP')
  return checked
 }
-export async function demoHistory(root=path.join(process.env.APPDATA||'','MetaQuotes','Terminal')){
+export async function demoHistory(root=path.join(process.env.APPDATA||'','MetaQuotes','Terminal'),m=5){
+ check(m===5||m===60)
+ const filename=tf=>tf===60?'H1.hc':'M'+tf+'.hc'
  const entries=await readdir(root,{withFileTypes:true}).catch(()=>[])
  const dirs=entries.filter(x=>x.isDirectory()&&/^[a-f0-9]{32}$/i.test(x.name))
  const candidates=[]
  for(const dir of dirs){
   const base=path.join(root,dir.name,'bases','MetaQuotes-Demo','history','XAUUSD','cache')
-  if((await stat(path.join(base,'M5.hc')).catch(()=>null))?.isFile())candidates.push(base)
+  if((await stat(path.join(base,filename(m))).catch(()=>null))?.isFile())candidates.push(base)
  }
  check(candidates.length===1,'NO_CACHE')
  async function read(m){
-  const f=path.join(candidates[0],'M'+m+'.hc')
+  const f=path.join(candidates[0],filename(m))
   const info=await stat(f).catch(()=>null)
   check(info?.isFile()&&info.size<64000000,'NO_CACHE')
   const buf=await readFile(f)
   check((await stat(f)).mtimeMs===info.mtimeMs,'CACHE_BUSY')
   return decodeCache(buf,m)
  }
- const [one,bars]=await Promise.all([read(1),read(5)])
- return {source:'cache',base:5,bars,checked:verifyOverlap(one,bars)}
+ const [one,bars]=await Promise.all([read(1),read(m)])
+ return {source:'cache',base:m,bars,checked:verifyOverlap(one,bars,m)}
 }
 // MT5 Symbols > Bars tab export. Timestamps stay on the broker's wall clock.
-export function fromCSV(text){
+export async function archive(){
+ const buf=await readFile(new URL('./history/XAUUSD-H1.csv.gz',import.meta.url))
+ const csv=gunzipSync(buf,{maxOutputLength:2000000})
+ check(createHash('sha256').update(csv).digest('hex')==='beb3f30266fcc0aa547aa498ff5f843d7a639868c2f884cb641a337f7a224de2')
+ return {...fromCSV(csv.toString('utf8'),60),source:'archive'}
+}
+export function fromCSV(text,m=5){
+ check(m===5||m===60)
  const lines=text.trim().split(/\r?\n/)
  check(lines.length>=102&&lines.length<=180001)
  const header=lines.shift().toUpperCase().replace(/[<>"]/g,'').split(/[\t,;]/)
@@ -84,10 +95,10 @@ export function fromCSV(text){
   const [o,h,l,c]=prices.slice(0,4).map(p=>Math.round(Number(p)*100))
   return {t,o,h,l,c,v:0}
  })
- validate(bars,5*minute)
- check(bars.filter((b,i)=>i&&b.t-bars[i-1].t===5*minute).length>bars.length*.75)
+ validate(bars,m*minute)
+ check(bars.filter((b,i)=>i&&b.t-bars[i-1].t===m*minute).length>bars.length*.75)
  bars.pop()
- return {source:'csv',base:5,bars}
+ return {source:'csv',base:m,bars}
 }
 export function monthsBack(t,n){
  const d=new Date(t),day=d.getUTCDate()

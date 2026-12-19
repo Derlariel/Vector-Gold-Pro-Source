@@ -60,6 +60,20 @@ def exercise():
           Decision.tick(b,q)
           Safety.checkpoint()
         }""")
+        page.wait_for_function("!document.querySelector('#wfRun').disabled")
+        assert "29,435" in page.inner_text("#wfHistory")
+        page.select_option("#wfThreshold", "55")
+        page.click("#wfRun")
+        page.wait_for_selector("#wfReport", timeout=60000)
+        assert page.locator("#wfBody tr").count() == 7
+        assert "77 " in page.inner_text("#wfNet")
+        assert "24.3%" in page.inner_text("#wfMC")
+        assert page.locator("body").evaluate("(e)=>e.scrollWidth") <= 390
+        with page.expect_download() as download:
+            page.click("#wfExport")
+        assert download.value.suggested_filename == "Vector-Walk-archive-55-60m.csv"
+        page.select_option("#wfThreshold", "60")
+        assert page.locator("#wfReport").is_hidden()
         assert not errors, errors
         assert page.evaluate(state + ".cash") == 29829
         assert page.evaluate(state + ".recovered") == 1

@@ -32,7 +32,7 @@ export function attach(signals,context,m,xgb,lgb){
 export function splitIndexes(rows,edges){
  // Training labels must be known at the boundary. A separate mask removes gap labels.
  const first=predicate=>{const i=rows.findIndex(predicate);return i<0?rows.length:i}
- return edges.slice(0,3).map((from,i)=>({
+ return edges.slice(0,-1).map((from,i)=>({
   stop:first(r=>r.end>from),start:first(r=>r.t>=from),until:first(r=>r.t>=edges[i+1])
  }))
 }

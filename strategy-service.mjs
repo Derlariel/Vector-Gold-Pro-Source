@@ -1,12 +1,39 @@
 import {Worker} from 'node:worker_threads'
+import {createHash} from 'node:crypto'
 let busy=false
 const limit=16*1024*1024
+// The user explicitly selects this source. No credentials, uploads, or user-supplied URLs.
+const url='https://raw.githubusercontent.com/FeziweMelvin/XAUUSD-Gold-Price/310bc3cdd7e55bc338c1f55738abab92aa745d0a/XAU_1h_data.csv'
+let cached
+export async function publicHistory(download=fetch){
+ const res=await download(url,{redirect:'error',signal:AbortSignal.timeout(25000)})
+ if(!res.ok||Number(res.headers.get('content-length'))>limit)throw Error('DOWNLOAD')
+ let n=0
+ const chunks=[]
+ for await(const bytes of res.body){
+  n+=bytes.length
+  if(n>limit)throw Error('DOWNLOAD')
+  chunks.push(bytes)
+ }
+ const records=Buffer.concat(chunks).toString('utf8').trim().split(/\r?\n/).filter(v=>/^20\d\d\./.test(v)&&v>='2020.06.06')
+ const csv='DATE,TIME,OPEN,HIGH,LOW,CLOSE\n'+records.map(v=>{
+  const [stamp,o,h,l,c]=v.split(';')
+  return [stamp.replace(' ',',')+':00',o,h,l,c].join(',')
+ }).join('\n')
+ if(createHash('sha256').update(csv).digest('hex')!=='451e06e6d1258d73d3c97254b9220f1864bfded76ac762b090212fab088a7025')throw Error('DOWNLOAD')
+ return csv
+}
 export async function runStrategy(req,query){
  if(busy)return {error:'BUSY'}
  const source=query.get('source')
- if(!['cache','feed','csv'].includes(source))return {error:'SETTINGS'}
  const options={source,mode:query.get('mode')??'single'}
- if(!['single','ensemble'].includes(options.mode))return {error:'SETTINGS'}
+ const historical=['preview','walk','trees'].includes(options.mode)
+ if(!historical&&!['single','ensemble'].includes(options.mode))return {error:'SETTINGS'}
+ if(!(historical?['cache','csv','archive','public']:['cache','csv','feed']).includes(source))return {error:'SETTINGS'}
+ if(historical){
+  options.threshold=Number(query.get('threshold')??60)
+  if(![55,60].includes(options.threshold))return {error:'SETTINGS'}
+ }
  if(options.mode==='ensemble'){
   for(const key of ['loss','streak']){
    if(!/^[1-9]\d{0,6}$/.test(query.get(key)))return {error:'SETTINGS'}
@@ -18,10 +45,13 @@ export async function runStrategy(req,query){
   if(!/^\d{1,4}$/.test(query.get(key)))return {error:'SETTINGS'}
   options[key]=Number(query.get(key))
  }
- if(![3,6,12].includes(options.months)||Math.max(options.spread,options.slip,options.fee)>5000)return {error:'SETTINGS'}
+ if(!(historical?[36,48,60]:[3,6,12]).includes(options.months)||Math.max(options.spread,options.slip,options.fee)>5000)return {error:'SETTINGS'}
  if(Number(req.headers['content-length'])>limit)return {error:'TOO_LARGE'}
  busy=true
  try{
+  if(source==='public'){
+   try{options.text=cached??=await publicHistory()}catch{return {error:'DOWNLOAD'}}
+  }
   if(source==='csv'){
    const chunks=[]
    let total=0
@@ -30,7 +60,8 @@ export async function runStrategy(req,query){
     if(total>limit)return {error:'TOO_LARGE'}
     chunks.push(chunk)
    }
-   options.text=Buffer.concat(chunks).toString('utf8')
+   const bytes=Buffer.concat(chunks)
+   options.text=bytes.toString(bytes[0]===255&&bytes[1]===254?'utf16le':'utf8')
   }
   const worker=new Worker(new URL('./strategy-worker.mjs',import.meta.url),{workerData:options,execArgv:[]})
   return await new Promise(resolve=>{
