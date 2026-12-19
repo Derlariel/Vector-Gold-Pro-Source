@@ -16,22 +16,28 @@
  function interrupt(b){
   const row=b.rows.find(x=>x.outcome==='OPEN')
   if(row?.outcome!=='OPEN')return false
-  row.outcome='INTERRUPTED'
+  if(row.recovering)return false
+  row.recovering=true
   return true
  }
  function tick(b,q){
   const r=b.rows.find(x=>x.outcome==='OPEN')
   if(r?.outcome!=='OPEN')return false
-  if(q.session!==r.session||q.symbol!==r.symbol||q.t-r.last>90000||q.stale)return interrupt(b)
+  if(!q||q.symbol!==r.symbol||q.stale||!Number.isSafeInteger(q.t)||![q.bid,q.ask].every(p=>Number.isSafeInteger(p)&&p>0)||q.ask<q.bid)return interrupt(b)
   if(q.t<=r.last)return false
+  const recovery=r.recovering||q.session!==r.session||q.t-r.last>90000
   r.last=q.t
   const px=r.dir>0?q.bid:q.ask
   const stop=(px-r.sl)*r.dir<=0,target=(px-r.tp)*r.dir>=0
-  if(!stop&&!target&&q.t<r.until)return false
-  r.outcome=stop?'SL':target?'TP':'TIME'
+  if(!recovery&&!stop&&!target&&q.t<r.until)return false
+  r.outcome=recovery?'RECOVERY':stop?'SL':target?'TP':'TIME'
   r.exit=target?r.tp:px
   r.pnl=(r.exit-r.entry)*r.dir
-  r.closed=q.t;b.net+=r.pnl;b.closed++
+  r.closed=q.t;b.net+=r.pnl
+  if(recovery){
+   b.recovered=(b.recovered||0)+1;b.recoveryNet=(b.recoveryNet||0)+r.pnl
+   b.resumeAfter=q.t;r.recovering=false
+  }else b.closed++
   b.guard=LossGuard.settle(b.guard,q.t,r.pnl,limits,420)
   return true
  }
@@ -47,7 +53,7 @@
   const dir=s.p>=.60?1:s.p<=.40?-1:0
   const guard=LossGuard.state(b.guard,q.t,limits,420)
   const entry=dir>0?q.ask:q.bid
-  const reason=open?'OPEN':guard.reason||(
+  const reason=open?'OPEN':guard.reason||macro.safety||(s.t<=(b.resumeAfter||0)?'RECOVERED':'')||(
    q.t-s.t>90000?'LATE':macro.block||macro.lock?'NEWS':
    !dir?'SCORE':s.vote!==dir?'VOTE':s.regime==null?'CONTEXT':
    s.regime===0?'SIDEWAYS':s.regime!==dir?'TREND':

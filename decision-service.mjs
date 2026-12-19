@@ -1,5 +1,5 @@
 import {Worker} from 'node:worker_threads'
-import {mt5Snapshot} from './free-data.mjs'
+import {mt5Snapshot,requestCheck} from './free-data.mjs'
 let busy=false,last=null
 export async function decision(m,source=mt5Snapshot){
  if(![1,5,15].includes(m))return {error:'TIMEFRAME'}
@@ -19,7 +19,10 @@ export async function decision(m,source=mt5Snapshot){
    worker.once('error',()=>finish({error:'FAILED'}))
    worker.once('exit',()=>finish({error:'FAILED'}))
   })
-  if(result.t===close&&!result.error)last=result
+  if(result.t===close&&!result.error){
+   last=result
+   if(source===mt5Snapshot&&q.spec?.ok)await requestCheck(result)
+  }
   return result
  }catch{return {error:'NO_FEED'}}
  finally{busy=false}

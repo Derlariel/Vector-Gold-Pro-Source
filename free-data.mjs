@@ -1,16 +1,38 @@
-import {readFile,stat} from 'node:fs/promises'
+import {readFile,stat,writeFile,rename,unlink} from 'node:fs/promises'
 import path from 'node:path'
+import {randomUUID} from 'node:crypto'
 import './dist/macro.js'
 const folder=path.join(process.env.APPDATA||'', 'MetaQuotes','Terminal','Common','Files','VectorFree')
 function requireData(cond,err){if(!cond)throw new Error(err)}
+function specification(extra,t){
+ if(!extra.length)return null
+ const [version,currency,...values]=extra
+ if(version!=='V2'||!/^[A-Z0-9]{3,8}$/.test(currency)||values.length!==12||
+    !values.every(x=>/^\d+(\.\d+)?$/.test(x)&&Number.isFinite(+x)))return {ok:false}
+ const [min,max,step,tick,stop,buy,sell,bar,m,gap,buyLoss,sellLoss]=values.map(Number)
+ if(!(min>0&&max>=min&&step>0&&tick>0&&buy>0&&sell>0&&max<=1e9))return {ok:false}
+ const priced=[1,5,15].includes(m)&&bar*1000===Math.floor(t/(m*60000))*m*60000&&Number.isSafeInteger(gap)&&gap>0&&buyLoss>0&&sellLoss>0
+ return {ok:true,currency,min,max,step,tick,stop,buy,sell,check:priced?{t:bar*1000,m,gap,buyLoss,sellLoss}:null}
+}
+export async function requestCheck(s,dir=folder){
+ if(!/^\d+_\d+$/.test(s.session)||!/^[a-z\d._#-]{1,72}$/i.test(s.symbol)||![1,5,15].includes(s.m)||
+  !Number.isSafeInteger(s.t)||s.t<=0||s.t%(s.m*60000)||!Number.isSafeInteger(s.gap)||s.gap<=0||s.gap>=1e8)return false
+ const tmp=path.join(dir,'check-'+randomUUID()+'.tmp')
+ try{
+  await writeFile(tmp,[s.session,s.symbol,s.t/1000,s.m,s.gap].join(';'),{flag:'wx'})
+  await rename(tmp,path.join(dir,'check.csv'))
+  return true
+ }catch{await unlink(tmp).catch(()=>{});return false}
+}
 export function quoteOf(text,now){
- const [mode,session,symbol,heartbeat,stamp,b,a,size,lev]=text.trim().split(';')
+ const [mode,session,symbol,heartbeat,stamp,b,a,size,lev,...extra]=text.trim().split(';')
  const bid=Math.round(+b*100),ask=Math.round(+a*100),t=+stamp
  requireData(mode==='DEMO'&&/^\d+_\d+$/.test(session)&&/^[a-z\d._#-]{0,32}(?:XAUUSD|GOLD)[a-z\d._#-]{0,32}$/i.test(symbol),'INVALID')
  requireData(Number.isSafeInteger(+heartbeat)&&Math.abs(now-1000*+heartbeat)<=6000,'NO_BRIDGE')
  requireData(Number.isSafeInteger(t)&&t>0&&t<=now+5000,'CLOCK')
  requireData(Number.isSafeInteger(ask)&&Number.isSafeInteger(bid)&&bid>0&&ask>=bid&&ask<1e9&&ask-bid<=5000,'INVALID')
- return {symbol,session,bid,ask,t,mid:bid+Math.floor((ask-bid)/2),contract:+size,leverage:+lev,stale:now-t>=90000}
+ requireData(Number.isFinite(+size)&&+size>0&&+size<=1e9&&Number.isSafeInteger(+lev)&&+lev>0,'INVALID')
+ return {symbol,session,bid,ask,t,spec:specification(extra,t),mid:bid+Math.floor((ask-bid)/2),contract:+size,leverage:+lev,stale:now-t>=90000}
 }
 export function historyOf(text,q,now){
  const [id,...lines]=text.trim().split(/\r?\n/)

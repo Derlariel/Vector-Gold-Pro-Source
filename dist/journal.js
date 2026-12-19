@@ -11,7 +11,8 @@ if(running())endJournal('หน้าเว็บรอบก่อนปิด�
 function onQuote(q){
  if(!running())return
  const before=journal.count
- const changed=Forward.sample(journal,{t:q.t,mid:q.mid,spread:q.ask-q.bid},data[GOLD],macroAt(q.t))
+ const ctx=macroAt(q.t)
+ const changed=Forward.sample(journal,{t:q.t,mid:q.mid,spread:q.ask-q.bid},data[GOLD],{...ctx,block:ctx.block||!!Safety.reason(true,true)})
  if(changed||journal.ended){
   if(before!==journal.count||Date.now()-lastSave>15000||journal.ended)saveJournal()
   showJournal()
@@ -41,6 +42,7 @@ function showJournal(){
 $('trialFilter').onchange=()=>{filterMinutes=+$('trialFilter').value;showJournal()}
 $('trialGo').onclick=()=>{
  if(running()){endJournal('หยุดด้วยตนเอง');return}
+ if(Safety.general())return toast(Safety.message[Safety.general()])
  if(!quoteReady())return mtDialog()
  const cfg=configOnly()
  modal('ทดสอบสด XAU/USD',stat('เงินจำลองต่อกรอบเวลา','$25,000')+stat('งบเสี่ยงต่อคำสั่ง',bps/100+'%')+stat('เป้ากำไรต่อความเสี่ยง',rr+' เท่า')+stat('ขนาดและเลเวอเรจ',cfg.contract+' oz/lot · 1:'+cfg.leverage)+'<p>เริ่มตัดสินใจเมื่อมีแท่งใหม่ ใช้ Bid/Ask ของ MT5 Demo และตัวกรองข่าว แต่ละกรอบเวลาใช้บัญชีทดสอบของตัวเอง ไม่มีการส่งออเดอร์ไป MT5 หรือเปลี่ยนพอร์ตหลัก</p><p>เปิดหน้าเว็บค้างไว้ เมื่อหยุดหรือฟีดขาด ผลจะค้างที่ราคาล่าสุด สถานะที่ยังเปิดจะไม่ถูกนับเป็นเทรดที่ปิดแล้ว</p>'+(journal?'<p class="red">เริ่มรอบใหม่จะแทนที่บันทึกรอบก่อน โปรดดาวน์โหลด CSV ก่อนหากต้องการเก็บไว้</p>':'')+'<button class="primary" id="trialConfirm">เริ่มรอบทดสอบ</button>')

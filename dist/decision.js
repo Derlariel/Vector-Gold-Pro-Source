@@ -1,7 +1,7 @@
 // Panel reads quotes and logs hypothetical results only. No order callbacks.
 ;(()=>{
  const el=k=>document.getElementById('ai'+k)
- const rules={SCORE:'คะแนนยังไม่ถึงเกณฑ์ 60% หรือ 40%',LATE:'เชื่อมต่อช้าเกิน 90 วินาทีหลังแท่งปิด รอรอบถัดไป',
+ const rules={...Safety.message,RECOVERED:'รอแท่งถัดไปหลังกู้สถานะ',SCORE:'คะแนนยังไม่ถึงเกณฑ์ 60% หรือ 40%',LATE:'เชื่อมต่อช้าเกิน 90 วินาทีหลังแท่งปิด รอรอบถัดไป',
   VOTE:'คะแนนส่วนใหญ่ไม่ตรงทิศ',SIDEWAYS:'กรอบใหญ่แกว่งตัว',CONTEXT:'กรอบใหญ่ยังไม่มีแท่งปิดที่ใกล้พอ',
   TREND:'แนวโน้มกรอบใหญ่สวนกับสัญญาณ',NEWS:'พักตามปฏิทินข่าว',NEWS_DIR:'ทิศทางข่าวขัดกับโมเดล',
   SPREAD:'ระยะ SL ไม่เพียงพอหลังรวม Spread',OPEN:'กำลังติดตามรายการก่อนหน้า',PASS:'คะแนนและแนวโน้มกรอบใหญ่ยืนยันตรงกัน',
@@ -9,9 +9,9 @@
  const errors={PENDING:'รอ MT5 ส่งแท่งที่ปิดครบ',GAP:'แท่งล่าสุดขาดช่วง รอแท่งใหม่',TOO_SHORT:'ประวัติไม่พอ ลองกรอบที่เล็กลง',
   NOT_INSTALLED:'เปิด Setup-ML.cmd เพื่อติดตั้งโมเดลก่อน',MODEL_FAILED:'โมเดลไม่พร้อม ตรวจด้วย node ml-smoke.mjs',
   BUSY:'กำลังประมวลผล',NO_FEED:'ไม่ได้รับข้อมูลจาก MT5 Demo',STALE:'ราคาเก่าเกินกำหนด',TIMEOUT:'หมดเวลาฝึกโมเดล'}
- const ledger=read('decision-v1',null)
+ const ledger=Safety.journals()?.live||read('decision-v1',null)
  const b=ledger?.version===1&&Array.isArray(ledger.rows)?ledger:Decision.book()
- const persistBook=()=>save('decision-v1',b)
+ const persistBook=()=>Safety.checkpoint()
  if(Decision.interrupt(b))persistBook()
  const mode=()=>Number(el('TF').value)||5
  const pct=v=>(v*100).toFixed(1)+'%'
@@ -40,13 +40,14 @@
  }
  function history(){
   const open=b.rows.find(r=>r.outcome==='OPEN')
-  el('Summary').textContent='Forward 1 oz · ปิดแล้ว '+b.closed+' ครั้ง · สุทธิ '+signed(b.net)+(open?' · ติดตาม '+open.action+' ที่ '+money(open.entry):' · ไม่มีรายการค้าง')
+  el('Summary').textContent='Forward 1 oz · ปิดแล้ว '+b.closed+' ครั้ง · กู้สถานะ '+(b.recovered||0)+' ครั้ง · สุทธิรวมประมาณการ '+signed(b.net)+(open?.recovering?' · รอกู้สถานะ '+open.symbol:open?' · ติดตาม '+open.action+' ที่ '+money(open.entry):' · ไม่มีรายการค้าง')
   el('Export').disabled=!b.rows.length
   el('LogTitle').textContent='บันทึก Forward Test · '+b.total+' สัญญาณ'
   el('History').innerHTML=b.rows.length?'<table><thead><tr><th>เวลา ICT</th><th>กรอบ</th><th>คำตอบ</th><th>คะแนนขึ้น</th><th>เหตุผล</th><th>ผล</th><th>สุทธิ / oz</th></tr></thead><tbody>'+b.rows.slice(0,20).map(r=>'<tr>'+[stamp(r.at),r.m+'m',r.action,pct(r.p),rules[r.reason],r.outcome,r.pnl==null?'—':signed(r.pnl)].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':''
  }
  function paint(row,msg){
   active=row
+  window.SafetyPanel?.signal(row)
   el('Go').textContent=!quote?'เชื่อม MT5 Demo':enabled?'พักติดตาม':'เริ่มติดตาม'
   el('Side').textContent=row?.action||'WAIT'
   el('Side').className=row?.dir>0?'green':row?.dir<0?'red':''
@@ -60,7 +61,7 @@
  }
  function stop(msg){
   epochId++;pending=false;waiting=null;retry=0;candle=0;historyTime=0
-  if(Decision.interrupt(b))persistBook()
+  if(!quote&&Decision.interrupt(b))persistBook()
   window.CapitalPanel?.status(quote,enabled)
   paint(null,msg)
  }
@@ -79,8 +80,8 @@
   quote=q
   if(q.bars?.length)historyTime=q.bars.at(-1).t
   if(first)paint(null,enabled?'รอข้อมูลแท่งปิด':'พักการติดตาม')
-  if(!enabled){budget();return}
   if(Decision.tick(b,q)){persistBook();current()}
+  if(!enabled){budget();return}
   const m=mode(),step=m*60000,close=Math.floor(q.t/step)*step
   if(active&&active.t!==close)paint(null,'รอแท่งปิดจาก MT5 Demo')
   if(Date.now()-q.t>15000){paint(null,'รอราคาใหม่ · หยุดแสดงสัญญาณเก่า');return}
@@ -122,8 +123,8 @@
    }else{
     waiting=null;quote=q
     if(Decision.tick(b,q))persistBook()
-    const row=Decision.record(b,s,q,macroAt(q.t))
-    if(row){candle=s.t;active=row;persistBook();current();window.CapitalPanel?.onSignal(row,q)}
+    const row=Decision.record(b,s,q,{...macroAt(q.t),safety:Safety.reason(true,true)})
+    if(row){candle=s.t;active=row;window.CapitalPanel?.onSignal(row,q);persistBook();current()}
    }
   }
   return update(q)
@@ -135,7 +136,7 @@
  }
  el('TF').onchange=()=>{
   const open=b.rows.find(v=>v.outcome==='OPEN')
-  if(open){el('TF').value=open.m;toast('มีรายการจำลองค้างอยู่ พักติดตามก่อนเปลี่ยนกรอบ');return}
+  if(open){el('TF').value=open.m;toast('รอให้ปิดสถานะก่อนเปลี่ยนกรอบ');return}
   stop(quote?'รอตรวจกรอบใหม่':'รอฟีด MT5 Demo')
  }
  el('Export').onclick=()=>{
@@ -144,6 +145,6 @@
   a.href=url;a.download='Vector-Decision-'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
  }
  window.addEventListener('pagehide',offline)
- window.DecisionPanel={quote:receive,offline}
+ window.DecisionPanel={state:()=>b,quote:receive,offline,freeze:()=>stop('หยุดรับสัญญาณใหม่ · คงการติดตามไม้เดิม')}
  paint(null,'รอฟีด MT5 Demo')
 })()

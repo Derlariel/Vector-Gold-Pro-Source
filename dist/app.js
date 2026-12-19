@@ -4,7 +4,7 @@ const qtyLabel=o=>o.cf?X.lots(o).toFixed(2)+' lot · '+(o.qty/100).toFixed(2)+' 
 let goldMode=false
 const marketName=()=>real?(goldMode?'XAU/USD · MT5 Demo':'IEX'):'ข้อมูลจำลอง'
 function read(k,d){try{return JSON.parse(localStorage.getItem('vectorFree1.'+k))??d}catch{return d}}
-function save(k,v){try{localStorage.setItem('vectorFree1.'+k,JSON.stringify(v))}catch{toast('บันทึกในเบราว์เซอร์ไม่ได้')}}
+function save(k,v){if(!Safety.owner())return;try{localStorage.setItem('vectorFree1.'+k,JSON.stringify(v))}catch{Safety.markFault();toast('บันทึกในเบราว์เซอร์ไม่ได้')}}
 let symbols=read('list',Object.keys(D.universe).slice(0,9)).filter(s=>/^[A-Z][A-Z0-9.]{0,7}$/.test(s)),sym=symbols[0],tf=5,tab='positions',selling=false
 let demoStart=read('start',Date.now()),session=read('progress',{}),simTime=session.t||Math.floor(demoStart/300000)*300000+120000
 let bps=read('bps',50),rr=read('rr',2),real=false,online=false,ac=read('sim',V.account()),bot=null,followPlan=true
@@ -99,6 +99,7 @@ function updateTicket(){
  if(!selling&&['sl','tp',...(o.limit?['limit']:[])].some(id=>$(id).validity.stepMismatch))error='ราคาต้องไม่เกิน 2 ตำแหน่งทศนิยม'
  $('costs').innerHTML=[['มูลค่าคำสั่ง',money(V.cost(sym,o.e,o.qty)),''],['ความเสี่ยงที่ SL',r>0&&o.qty>0?money(-V.profit(o,o.sl)):'—','red'],['กำไรที่ TP',o.tp>o.e&&o.qty>0?money(V.profit(o,o.tp)):'—','green'],['Risk / Reward',r>0&&o.tp>o.e?'1 : '+((o.tp-o.e)/r).toFixed(2):'—','']].map(([k,v,c])=>'<div class="split"><span>'+k+'</span><b class="'+c+'">'+v+'</b></div>').join('')
  $('sellform').innerHTML=pos?stat('ขายทั้งหมด',qtyLabel(pos)+(sym===GOLD?'':' หุ้น'))+stat('ราคาเฉลี่ย',money(pos.e))+stat('ราคาล่าสุด',money(p))+stat('กำไร / ขาดทุน',signed(V.profit(pos,p)),color(p-pos.e)):''
+ if(!selling&&Safety.general())error=Safety.message[Safety.general()]
  $('error').textContent=error;$('send').disabled=!!error;$('send').textContent=(selling?'ขาย ':'ซื้อ ')+sym+' · จำลอง'
 }
 for(const id of ['qty','tp','sl','limit'])$(id).oninput=()=>{followPlan=false;updateTicket()}
@@ -106,7 +107,7 @@ $('kind').onchange=fill;$('use').onclick=()=>{if(asset()){showSide(currentPlan?.
 for(const id of ['plus','minus'])$(id).onclick=()=>{followPlan=false;$('qty').value=Math.max(1,Math.round(+$('qty').value*V.scale(sym))+(id==='plus'?1:-1))/V.scale(sym);updateTicket()}
 $('send').onclick=()=>{
  if(asset())return sendGold()
- if(!ready(sym))return updateTicket()
+ if(!ready(sym)||(!selling&&Safety.general()))return updateTicket()
  if(selling){V.close(ac,sym,price(sym),now());tab='log';toast('ขายจำลองแล้ว')}
  else{const o=order(),err=V.submit(ac,o,price(sym),now(),bps);if(err)return toast(err);tab=o.limit?'pending':'positions';toast(o.limit?'บันทึกคำสั่ง Limit แล้ว':'ซื้อจำลอง '+qtyLabel(o)+(sym===GOLD?'':' หุ้น')+' แล้ว')}
  persist();selling=false;render(true)
@@ -211,10 +212,13 @@ function checkAutoPause(){
  return guard
 }
 function runBot(s){
- if(!bot||bot.s!==s||!ready(s)||checkAutoPause().reason)return
+ if(!bot||bot.s!==s||!ready(s)||checkAutoPause().reason||Safety.reason(s===GOLD,goldMode,s===GOLD?configOnly().spread:0))return
  const [,q]=analyze(s,bot.m)
  if(!q||q.asOf===bot.checked)return
  bot.checked=q.asOf
+ if(!Safety.claim(ac,s,bot.m,q.asOf))return
+ save(real?(goldMode?'mt5paper':'paper'):'sim',ac)
+ if(Safety.general())return
  const before=ac.log[0],p=price(s)
  if(s===GOLD){
   if(!real||Date.now()-q.asOf<=bot.m*60000+90000)X.decide(ac,q,p,configOnly(),bps,rr,now())
@@ -230,17 +234,24 @@ function runBot(s){
 }
 $('auto').onclick=()=>{
  if(bot){bot=null;render();return toast('หยุด Auto Trade แล้ว • คง SL/TP เดิม')}
+ const block=Safety.reason(sym===GOLD,goldMode,sym===GOLD?configOnly().spread:0)
+ if(block)return toast(Safety.message[block])
  if(checkAutoPause().reason)return toast('พัก Auto Trade จนถึงวันถัดไปตามเวลาไทย')
  if(!currentPlan||!ready(sym))return toast('รอข้อมูลสดและแท่งปิดอย่างน้อย 90 แท่ง')
  modal('เปิด Auto Trade จำลอง',stat('สินทรัพย์และกรอบเวลา',sym+' · '+tf+' นาที')+stat('งบเสี่ยงต่อออเดอร์',bps/100+'%')+stat('แผนล่าสุด',action(currentPlan))+'<p>สำหรับทอง คุณสามารถใช้แผงทดสอบสดด้านล่างเพื่อบันทึกสัญญาณโดยไม่เปลี่ยนพอร์ตหลักได้</p><p>AI อาจเปิด Long หรือ Short ทองทันที หรือซื้อหุ้นและประเมินอีกครั้งเมื่อแท่งปิด ระบบขายตามสัญญาณเฉพาะสถานะที่ AI เปิด ทำงานตอนเปิดหน้านี้และได้รับข้อมูลเท่านั้น การปิดหน้านี้จะหยุดการเฝ้า SL/TP ด้วย</p><button id="enable" class="primary">เปิดใช้งานจำลอง</button>')
- $('enable').onclick=()=>{if(checkAutoPause().reason||!ready(sym))return $('modal').close();bot={s:sym,m:tf};runBot(sym);render();$('modal').close()}
+ $('enable').onclick=()=>{if(Safety.general()||checkAutoPause().reason||!ready(sym))return $('modal').close();bot={s:sym,m:tf};runBot(sym);render();$('modal').close()}
 }
 function processTick(s,p,t,v,previousBar){
  if(!data[s]?.length||t<(seenTick[s]||0)||!Number.isSafeInteger(p)||p<1)return
  seenTick[s]=t
  const old=previousBar??data[s].at(-1).t,before=ac.log[0]
  D.update(data[s],p,t,v)
- if(ready(s)){if(s===GOLD)X.tick(ac,p,t,!!macroAt(now()).lock);else V.tick(ac,s,p,t)}
+ if(!Safety.owner())return
+ if(ready(s)){
+  if(Safety.general()&&ac.pending[s])V.cancel(ac,s,t)
+  if(s===GOLD)X.tick(ac,p,t,!!macroAt(now()).lock||!!Safety.reason(true,goldMode,configOnly().spread))
+  else V.tick(ac,s,p,t)
+ }
  if(ac.log[0]!==before){checkAutoPause();persist();toast(s+' · '+ac.log[0].type+' '+money(ac.log[0].p))}
  if(ac.log[0]===before&&data[s].at(-1).t!==old)runBot(s)
 }

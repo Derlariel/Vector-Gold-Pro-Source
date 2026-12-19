@@ -1,0 +1,80 @@
+"""Offline browser integration with synthetic quotes only. Requires Edge and Playwright."""
+import os
+import subprocess
+import tempfile
+
+from playwright.sync_api import sync_playwright
+
+
+def exercise():
+    with sync_playwright() as api:
+        browser = api.chromium.launch(channel="msedge", headless=True)
+        page = browser.new_page(viewport={"width": 1440, "height": 940})
+        errors = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.set_default_timeout(12000)
+        url = "http://127.0.0.1:24836/"
+        page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
+        page.goto(url)
+        page.wait_for_function("Safety.owner()")
+        page.click("#safePanel summary")
+        other = page.context.new_page()
+        other.goto(url)
+        other.wait_for_selector("#safeOther")
+        assert other.locator("body").evaluate("(el)=>el.inert")
+        other.close()
+        page.click("#safeKill")
+        assert page.locator("#send").is_disabled()
+        page.reload()
+        page.wait_for_function("Safety.owner() && Safety.general()==='HALT'")
+        assert page.locator("#send").is_disabled()
+        page.click("#safeKill")
+        page.click("#safeResume")
+        page.wait_for_function("!Safety.general()")
+        page.click("#safePanel summary")
+        page.set_viewport_size({"width": 390, "height": 840})
+        assert page.locator("body").evaluate("(e)=>e.scrollWidth") <= 390
+        page.evaluate("""()=>{
+          const t=Math.floor(Date.now()/300000)*300000
+          const q={t:t+1500,session:'1_2',symbol:'XAUUSD',bid:364985,ask:365000,contract:100,leverage:100}
+          const s={...q,t,m:5,asof:t+500,gap:500,p:.7,scores:[.7,.8,.6],vote:1,regime:1,higher:15,train:300}
+          const b=window.DecisionPanel.state()
+          const r=Decision.record(b,s,q,{},q.t)
+          window.CapitalPanel.onQuote(q,true)
+          const real=Date.now
+          Date.now=()=>q.t
+          window.CapitalPanel.onSignal(r,q)
+          Date.now=real
+          Safety.checkpoint()
+        }""")
+        state = "JSON.parse(localStorage.getItem('vectorFree1.paper-v9')).small.accounts[0]"
+        assert page.evaluate(state + ".pos.steps") == 1
+        page.reload()
+        page.wait_for_function("Safety.owner()")
+        page.wait_for_function("window.DecisionPanel.state().rows[0].recovering")
+        page.evaluate("""()=>{
+          const b=window.DecisionPanel.state(), r=b.rows[0]
+          const q={t:r.at+91000,session:'1_2',symbol:'XAUUSD',bid:364500,ask:364515,contract:100,leverage:100}
+          window.CapitalPanel.onQuote(q,true)
+          Decision.tick(b,q)
+          Safety.checkpoint()
+        }""")
+        assert not errors, errors
+        assert page.evaluate(state + ".cash") == 29829
+        assert page.evaluate(state + ".recovered") == 1
+        assert page.evaluate("window.DecisionPanel.state().recoveryNet") == -500
+        browser.close()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as folder:
+        server = subprocess.Popen(["node", "server.mjs"], stdout=subprocess.PIPE,
+                                  env={"PATH": os.environ["PATH"],"APPDATA":folder,
+                                       "PORT":"24836", "SystemRoot":os.environ.get("SystemRoot","")})
+        try:
+            assert server.stdout.readline().startswith(b"Vector local")
+            exercise()
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+

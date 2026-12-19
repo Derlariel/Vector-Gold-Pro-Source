@@ -64,9 +64,11 @@
   const key=row.symbol+'-'+row.m
   if(b.last[key]>=row.t)return false
   b.last[key]=row.t
-  const live=row.reason==='PASS'&&row.outcome==='OPEN'&&((row.dir===1&&row.action==='BUY')||(row.dir===-1&&row.action==='SELL'))&&
+  const live=row.t>(b.resumeAfter||0)&&row.reason==='PASS'&&row.outcome==='OPEN'&&((row.dir===1&&row.action==='BUY')||(row.dir===-1&&row.action==='SELL'))&&
     row.until===row.t+row.m*360000&&row.until>q.t&&q.t-row.t<=90000
   for(const a of b.accounts){
+   if(root.Safety&&!['HALT','STALE','SPEC','STORAGE','BUSY','RECOVERED','LATE'].includes(row.reason))
+    root.Safety.observe(a,q.t,[row.m,b.cfg.contract,b.cfg.leverage,b.cfg.bps,b.cfg.fx,root.Safety.config.spread].join('/'))
    const base={t:q.t,bar:row.t,m:row.m,side:row.action,score:row.p,...b.cfg}
    if(!live){
     record(b,a,{...base,event:'WAIT',reason:row.reason==='PASS'?'INVALID':row.reason})
@@ -92,11 +94,13 @@
  function finish(b,a,t,reason,exit){
   const {session,symbol,last,...p}=a.pos
   a.pos=null
-  if(!exit){record(b,a,{...p,t,event:'INTERRUPTED',reason});return}
   const pnl=-amount((p.entry-exit)*p.dir,p.steps,p)
   const {guard,limits}=daily(a,t)
   a.guard=LossGuard.settle(guard,t,pnl,limits,420);a.limit=limits.loss
-  a.cash+=pnl;a.closed++
+  a.cash+=pnl
+  if(reason==='RECOVERY')a.recovered=(a.recovered||0)+1
+  else a.closed++
+  root.Safety?.settle(a,pnl,reason==='RECOVERY')
   record(b,a,{...p,t,event:'EXIT',reason,exit,pnl})
  }
  function tick(b,q){
@@ -104,16 +108,23 @@
   for(const a of b.accounts){
    const p=a.pos
    if(!p)continue
-   if(!q||p.session!==q.session||p.symbol!==q.symbol||q.stale||!Number.isSafeInteger(q.t)||q.t-p.last>90000||
+   if(!q||p.symbol!==q.symbol||q.stale||!Number.isSafeInteger(q.t)||
       ![q.bid,q.ask].every(x=>Number.isSafeInteger(x)&&x>0&&x<1e9)||q.bid>q.ask){
-    finish(b,a,p.last,'FEED');changed=true;continue
+    if(!p.recovering){p.recovering=true;changed=true}
+    continue
    }
    if(q.t<=p.last)continue
+   const recovery=p.recovering||q.t-p.last>90000||p.session!==q.session
    p.last=q.t
    const px=p.dir>0?q.bid:q.ask
+   if(recovery){
+    finish(b,a,q.t,'RECOVERY',p.dir>0?Math.min(px,p.tp):Math.max(px,p.tp))
+    b.resumeAfter=q.t;changed=true;continue
+   }
    const reason=(px-p.sl)*p.dir<=0?'SL':(px-p.tp)*p.dir>=0?'TP':
      (a.cash+floating(p,q))*2<=p.margin?'STOP_OUT':q.t>=p.until?'TIME':''
    if(reason){finish(b,a,q.t,reason,reason==='TP'?p.tp:px);changed=true}
+   else root.Safety?.equity(a,a.cash+floating(p,q))
   }
   return changed
  }

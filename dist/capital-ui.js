@@ -1,16 +1,17 @@
 // Local shadow portfolios. Only DecisionPanel can supply an executable paper signal.
 ;(()=>{
  const get=k=>document.getElementById('cap'+k)
- const key='small-capital-v1',cached=read(key,null)
+ const cached=Safety.journals()?.small||read('small-capital-v1',null)
  const restore=cached?.version===1&&Capital.valid(cached.cfg)&&Array.isArray(cached.log)&&
   cached.accounts?.length===4&&cached.accounts.every((a,i)=>a.seed===Capital.seeds[i]&&Number.isSafeInteger(a.cash))
  let book=restore?cached:Capital.create(),quote=null,tracking=true,latest=null
- const persist=()=>save(key,book)
+ Safety.bind(window.DecisionPanel.state,()=>book)
+ const persist=()=>Safety.checkpoint()
  if(Capital.tick(book,null))persist()
  const thb=n=>n==null?'—':(n<0?'−':'')+'฿'+(Math.abs(n)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
  const lots=n=>n?(n/100).toFixed(2):'—'
  const priceUSD=v=>v?money(v):'—'
- const reasons={PASS:'ผ่านงบ',RISK:'เสี่ยงเกินงบ',MARGIN:'มาร์จินรวม Spread ไม่พอ',BOTH:'เกินทั้งงบเสี่ยงและมาร์จิน',
+ const reasons={RECOVERY:'ปิดประมาณการหลังขาดช่วง',RECOVERED:'รอแท่งใหม่',...Safety.message,PASS:'ผ่านงบ',RISK:'เสี่ยงเกินงบ',MARGIN:'มาร์จินรวม Spread ไม่พอ',BOTH:'เกินทั้งงบเสี่ยงและมาร์จิน',
   OPEN:'มีสถานะค้าง',EMPTY:'ยอดเงินหมด',DAILY:'พักตามวงเงินรายวัน',STREAK:'แพ้ติดกัน 3 ครั้ง',STOP:'ระยะ SL ใช้ไม่ได้',INVALID:'ข้อมูลไม่ถูกต้อง',
   SCORE:'คะแนนไม่ถึงเกณฑ์',SIDEWAYS:'กรอบใหญ่แกว่งตัว',VOTE:'โมเดลไม่ยืนยัน',NEWS:'พักตามข่าว',NEWS_DIR:'ทิศขัดกับข่าว',
   TREND:'แนวโน้มไม่ยืนยัน',CONTEXT:'รอกรอบใหญ่',SPREAD:'Spread สูงเกินไป',LATE:'เลยเวลาสัญญาณ',FEED:'หยุดติดตาม',TIME:'ครบ 6 แท่ง',STOP_OUT:'Stop out'}
@@ -55,11 +56,12 @@
    (quote?' · สัญญาในฟีด '+quote.contract+' oz/lot':'')+' · แยกจากพอร์ตหลัก'
   get('Toggle').textContent=book.enabled?'พักเปิดใหม่':'รับสัญญาณ'
   get('Reset').disabled=book.accounts.some(a=>a.pos)
+  window.SafetyPanel?.scores(book.accounts)
   get('Accounts').innerHTML=book.accounts.map(a=>{
    const p=a.pos,last=book.log.find(r=>r.seed===a.seed),guard=Capital.daily(a,now)
-   const floating=p&&quote?Capital.floating(p,quote):0
+   const floating=p&&!p.recovering&&quote?Capital.floating(p,quote):0
    const net=a.cash+floating-a.seed*100
-   const state=p?p.side+' '+lots(p.steps)+' lot':guard.guard.reason?'พักวันนี้':last?.event==='REJECT'?'ปฏิเสธ':last?.event==='EXIT'?label(last):'รอสัญญาณ'
+   const state=p?.recovering?'รอกู้สถานะ':p?p.side+' '+lots(p.steps)+' lot':guard.guard.reason?'พักวันนี้':last?.event==='REJECT'?'ปฏิเสธ':last?.event==='EXIT'?label(last):'รอสัญญาณ'
    const desc=p?'เข้า '+money(p.entry)+' · SL '+money(p.sl)+' · TP '+money(p.tp):
     guard.guard.reason?reasons[guard.guard.reason]:last?.event==='EXIT'?'ปิดล่าสุด '+thb(last.pnl):last?.event==='REJECT'&&last.minRisk?label(last)+' · ขั้นต่ำเสี่ยง '+thb(last.minRisk):last?label(last):'ยังไม่ได้รับสัญญาณ'
    const budget=Capital.allowance(a,book.cfg,now)
@@ -82,7 +84,7 @@
  function update(){persist();accounts();history();preview()}
  function status(q,enabled){
   quote=q;tracking=enabled;latest=null
-  if(Capital.tick(book,null))update()
+  if(!q&&Capital.tick(book,null))update()
   else{accounts();preview()}
  }
  function onQuote(q,enabled){

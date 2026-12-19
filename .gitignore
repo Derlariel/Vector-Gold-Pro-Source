@@ -16,4 +16,6 @@ Vector-Decision-*.csv
 Vector-Capital-*.csv
 XAUUSD*.csv
 *.hc
+VectorSafetyFeed.ex5
+safety-compile*.log
 ml-snapshot*.json

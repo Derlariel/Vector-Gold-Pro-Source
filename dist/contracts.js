@@ -42,6 +42,17 @@ function check(ac,o,mid,bps,lock=false){
  if(ac.positions[s]||ac.pending[s])return 'มีสถานะหรือคำสั่งทองอยู่แล้ว'
  if(!config(o)||o.s!==s||![-1,1].includes(o.dir)||![mid,o.e,o.sl,o.tp,o.qty].every(x=>Number.isSafeInteger(x)&&x>0&&x<=1e9)||o.qty%o.contract||o.qty>10000*o.contract)return 'ตรวจราคาและ Lot (0.01–100.00 ขั้นละ 0.01)'
  if(quote(mid,o.spread).bid<=0)return 'ราคาไม่ถูกต้อง'
+ if(o.broker){
+  const b=o.broker
+  if(!b.ok||o.contract!==b.contract)return 'ขนาดสัญญาไม่ตรงกับ MT5 Demo'
+  const volume=lots(o),steps=(volume-b.min)/b.step
+  if(volume<b.min||volume>b.max||Math.abs(steps-Math.round(steps))>1e-7)return 'Lot ไม่ตรงขั้นต่ำหรือขั้นเพิ่มของ MT5 Demo'
+  const aligned=v=>Math.abs(v/(100*b.tick)-Math.round(v/(100*b.tick)))<1e-6
+  if(![o.e,o.sl,o.tp].every(aligned))return 'ราคาไม่ตรง Tick Size ของ MT5 Demo'
+  const exitRef=o.limit?o.e:exit(o,mid)
+  if(Math.min((exitRef-o.sl)*o.dir,(o.tp-exitRef)*o.dir)<b.stop*100-1e-7||
+    (o.limit&&Math.abs(entry(o,mid)-o.e)<b.stop*100-1e-7))return 'ระยะคำสั่งสั้นกว่า Stop Level ของ MT5 Demo'
+ }
  const expected=entry(o,mid)
  if(o.limit?(expected-o.e)*o.dir<=0:o.e!==expected)return o.limit?(o.dir===1?'Buy Limit ต้องต่ำกว่า Ask':'Sell Limit ต้องสูงกว่า Bid'):'ราคาขยับแล้ว โปรดตรวจอีกครั้ง'
  if((o.e-o.sl)*o.dir<=o.spread||(o.tp-o.e)*o.dir<=0)return (o.dir===1?'SL < ราคาเข้า < TP':'TP < ราคาเข้า < SL')+' และระยะ SL ต้องมากกว่า Spread'

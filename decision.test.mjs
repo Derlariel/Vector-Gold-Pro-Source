@@ -82,7 +82,10 @@ test('time exit realizes spread only once and missing quotes never manufacture f
  assert.equal(r.outcome,'TIME');assert.equal(r.pnl,-15)
  const other=Decision.book(),x=record(other)
  Decision.tick(other,{...q,t:q.t+91000,bid:360000})
- assert.equal(x.outcome,'INTERRUPTED');assert.equal(other.closed,0)
+ assert.equal(x.outcome,'OPEN');assert(x.recovering);assert.equal(other.closed,0)
+ Decision.tick(other,{...q,t:q.t+92000,bid:349800,ask:349815})
+ assert.equal(x.outcome,'RECOVERY');assert.equal(other.recoveryNet,-215)
+ assert.equal(other.closed,0);assert.equal(other.recovered,1)
 })
 test('baht example separates margin, opening spread and risk, handles zero inputs',()=>{
  const a={...q,baht:300,rate:34.06,gap:500,risk:1}

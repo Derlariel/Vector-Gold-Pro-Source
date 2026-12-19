@@ -115,13 +115,15 @@ test('stale, duplicated, mismatched and WAIT decisions do not open or double cou
  assert(C.accept(c,{...row,sl:row.sl+10},quote,quote.t))
  assert(c.accounts.every(a=>!a.pos&&a.denied===1))
 })
-test('open positions are not replaced and interruptions cannot invent P/L',()=>{
+test('open positions are not replaced and a valid price after a gap settles only once',()=>{
  const b=start(),q={...quote,t:quote.t+minute}
  assert(C.accept(b,signal(q),q,q.t))
  assert.equal(b.log[0].reason,'OPEN')
+ assert(C.tick(b,null))
+ assert(b.accounts.every(a=>a.pos.recovering&&!a.closed&&a.cash===a.seed*100))
  assert(C.tick(b,{...q,t:quote.t+91000}))
- assert(b.accounts.every(a=>!a.pos&&!a.closed&&a.cash===a.seed*100))
- assert.equal(b.log[0].event,'INTERRUPTED')
+ assert(b.accounts.every(a=>!a.pos&&!a.closed&&a.cash<a.seed*100&&a.recovered===1))
+ assert.equal(b.log[0].reason,'RECOVERY')
  assert(!C.tick(b,null))
 })
 test('CSV and storage retain recent events without leaking broker session identifiers',()=>{
@@ -130,6 +132,7 @@ test('CSV and storage retain recent events without leaking broker session identi
  assert(!csv.includes(quote.session))
  assert(csv.split('\r\n').every(r=>r.split(',').length===26))
  C.tick(b,null)
+ C.tick(b,{...quote,t:quote.t+2000})
  for(let i=1;i<=205;i++){
   const q={...quote,t:quote.t+i*minute}
   C.accept(b,{...signal(q),reason:'SCORE',action:'WAIT'},q,q.t)

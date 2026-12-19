@@ -8,6 +8,11 @@ on:
       - 'ensemble*.mjs'
       - 'decision*.mjs'
       - 'capital.test.mjs'
+      - 'safety.test.mjs'
+      - 'safety-browser.py'
+      - 'VectorSafetyFeed.mq5'
+      - 'free-data.mjs'
+      - 'dist/safety.css'
       - 'dist/capital.css'
       - 'dist/decision.css'
       - 'dist/strategy.css'
@@ -38,10 +43,14 @@ jobs:
       - name: Run local tests without market credentials
         shell: pwsh
         run: |
-          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs','strategy.test.mjs','ensemble.test.mjs','decision.test.mjs','capital.test.mjs') {
+          foreach ($file in 'tests.mjs','contracts.test.mjs','free.test.mjs','forward.test.mjs','integration.mjs','ml-lab.test.mjs','structure.test.mjs','strategy.test.mjs','ensemble.test.mjs','decision.test.mjs','capital.test.mjs','safety.test.mjs') {
             node $file
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Check multi-tab lock and reload recovery in Edge
+        run: |
+          python -m pip install playwright==1.55.0
+          python safety-browser.py
       - name: Install optional CPU models
         run: |
           python -m venv .venv-ml

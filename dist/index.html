@@ -2,11 +2,23 @@
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0d12"><title>Vector • Free Edition</title>
 <link rel="stylesheet" href="desk.css"><link rel="stylesheet" href="journal.css"><link rel="icon" href="data:,">
-<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="strategy.css"><link rel="stylesheet" href="decision.css"><link rel="stylesheet" href="capital.css"></head><body>
+<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="strategy.css"><link rel="stylesheet" href="decision.css"><link rel="stylesheet" href="capital.css"><link rel="stylesheet" href="safety.css"></head><body>
 <header><div class="brand"><svg width="35" height="34" viewBox="0 0 38 34"><path fill="currentColor" d="M0 3h9l10 19 10-19h9L21 33h-5z"/><path d="M13 3h12l-6 11z" fill="currentColor"/></svg>Vector</div>
 <nav><button class="active" id="home"><i data-i="grid"></i>เทอร์มินัล</button><button id="test"><i data-i="flask"></i>ทดสอบย้อนหลัง</button><button id="history"><i data-i="clock"></i>ประวัติคำสั่ง</button></nav>
 <div class="tools"><button id="mtDemo" class="mtbutton">MT5 Demo</button><button id="feed" class="chip"><b class="dot"></b><span id="status">ข้อมูลจำลอง</span><i data-i="down"></i></button><button id="settings" title="ตั้งค่าความเสี่ยง"><i data-i="gear"></i></button><div class="avatar">KP</div></div></header>
 <main>
+<div id="safeOther" hidden>แท็บนี้หยุดทำงานเพื่อป้องกันรายการซ้ำ ปิดแท็บ Vector อื่นแล้วรีโหลดหน้านี้ในเบราว์เซอร์ที่รองรับ Web Locks</div>
+<section id="safePanel">
+ <div class="safeBar"><div><strong>ระบบป้องกัน · Demo</strong><span id="safeState" role="status">กำลังตรวจสอบ</span></div>
+ <button id="safeKill">หยุดฉุกเฉิน</button></div>
+ <details><summary>ตรวจสัญญา MT5 และผลทดสอบก่อนใช้เงินจริง</summary>
+  <div class="safeSetup"><label>เพดาน Spread ทอง ($/oz) <input id="safeMax" type="number" min="0.01" max="50" step="0.01"></label><button id="safeSave">บันทึก</button></div>
+  <p id="safeSpec"></p><p id="safePrice"></p>
+  <div id="safeScores"></div>
+  <p>นับเฉพาะวันที่ได้รับผล Live AI ขณะเปิดรับสัญญาณใน Small Capital ตั้งแต่ Phase 9 กำหนดไว้ 60 วัน และ 200 ไม้ปิดปกติต่อพอร์ต ค่า PF ≥ 1.30 กำไรเฉลี่ยเป็นบวก และขาดทุนจากจุดสูงสุดไม่เกิน 10% เมื่อผ่านต้องตรวจซ้ำเอง ระบบนี้ส่งคำสั่งจริงไม่ได้</p>
+  <p>หยุดฉุกเฉินจะปิด Auto Trade ยกเลิก Limit จำลองที่รออยู่และพักเปิดใหม่ทุกพอร์ต การปิดสถานะยังทำได้และระบบยังเฝ้า SL/TP เมื่อได้รับราคา เปิด Vector ได้ทีละแท็บต่อเบราว์เซอร์</p>
+ </details>
+</section>
 <div id="mtHint" hidden></div>
 <section id="marginPanel" hidden></section>
 <aside>
@@ -76,7 +88,7 @@
  </div>
  <details><summary id="aiLogTitle">บันทึก Forward Test</summary>
   <div class="labScroll" id="aiHistory"></div>
-  <p>เมื่อเชื่อม MT5 Demo ระบบติดตามกรอบที่เลือกและบันทึกผลแยกจากพอร์ตหลัก เก็บ 500 รายการล่าสุดในเบราว์เซอร์ ติดตามราคาเมื่อเปิดหน้าเท่านั้น หากหยุดหรือขาดการเชื่อมต่อ รายการค้างจะไม่นับผล</p>
+  <p>เมื่อเชื่อม MT5 Demo ระบบติดตามกรอบที่เลือกและบันทึกผลแยกจากพอร์ตหลัก เก็บ 500 รายการล่าสุดในเบราว์เซอร์ ติดตามราคาเมื่อเปิดหน้าเท่านั้น หากฟีดขาด จะเก็บสถานะค้างและใช้ราคาแรกเมื่อกลับมาเพื่อประเมินผลแยกเป็น RECOVERY</p>
  </details>
  <details><summary>วิธีอ่านสัญญาณและคำนวณงบ</summary>
   <p>คะแนนคือโอกาสขึ้นที่โมเดลประเมินใน 6 แท่งถัดไป ใช้กรอบที่ใหญ่กว่าหนึ่งระดับยืนยัน กำหนด Buy ที่ 60% ขึ้นไป และ Sell ที่ 40% ลงมา ต้องมีอย่างน้อย 2 โมเดลเห็นตรงกัน พักเมื่อมีข่าวสำคัญในปฏิทินหรือข้อมูลไม่พร้อม</p>
@@ -112,7 +124,7 @@
  <details><summary>การจำกัดความเสี่ยงและข้อจำกัดของการจำลอง</summary>
   <p>เมื่อเชื่อม MT5 Demo ทั้งสี่พอร์ตจะใช้สัญญาณเดียวกันจาก Live AI โดยแยกยอดเงินและสถานะออกจากพอร์ตหลัก เลือกขนาดสัญญาจำลองเองได้ ขนาด 1 และ 10 oz เป็นสมมติฐาน ไม่มีการเปลี่ยนสเปกของโบรกเกอร์หรือส่งคำสั่งไป MT5</p>
   <p>ระบบปัด Lot ลงทีละ 0.01 เพื่อให้ขาดทุนตามระยะ SL ไม่เกินงบ และมาร์จินรวม Spread ไม่เกินยอดเงิน หากแม้แต่ 0.01 lot ยังไม่ผ่านจะปฏิเสธ ค่าเริ่มต้นเสี่ยง 1% ของยอดปิดล่าสุด พักเปิดใหม่เมื่อขาดทุนสุทธิถึง 3% ของยอดต้นวัน หรือแพ้ติดกัน 3 ครั้งในวันเดียวกันตามเวลาไทย กฎพักของ Live AI ยังคงมีผล</p>
-  <p>กำไรขาดทุนคิดที่ Bid/Ask และค่าเงินตอนเข้า ปิดตาม SL, TP, ครบ 6 แท่ง หรือ Equity เหลือไม่เกิน 50% ของมาร์จิน ราคากระโดดข้าม SL อาจทำให้เสียเกินงบ ไม่รวมค่าคอมฯ และ Swap การพักเปิดใหม่ยังติดตามไม้เดิม หากปิดหน้า หยุด Live AI หรือฟีดขาด จะไม่นับผลไม้ที่ค้าง</p>
+  <p>กำไรขาดทุนคิดที่ Bid/Ask และค่าเงินตอนเข้า ปิดตาม SL, TP, ครบ 6 แท่ง หรือ Equity เหลือไม่เกิน 50% ของมาร์จิน ราคากระโดดข้าม SL อาจทำให้เสียเกินงบ ไม่รวมค่าคอมฯ และ Swap การพักเปิดใหม่ยังติดตามไม้เดิม หากปิดหน้าหรือฟีดขาด เมื่อเชื่อมกลับมาจะปิดไม้ค้างที่ราคาแรกโดยประมาณ แยกจากสถิติปกติ</p>
  </details>
 </section>
 <section class="lab">
@@ -188,5 +200,5 @@
 <section class="ledger"><div class="split"><div id="tabs" class="row"><button class="tab active" data-tab="positions">สถานะเปิด <small id="np">0</small></button><button class="tab" data-tab="pending">รอจับคู่ <small id="nl">0</small></button><button class="tab" data-tab="log">ประวัติ</button></div><button id="export" title="ส่งออกประวัติ CSV"><i data-i="download"></i>CSV</button></div><div id="table"></div></section>
 </main>
 <dialog id="modal"><div class="split"><h2 id="mt"></h2><button id="x" title="ปิด"><i data-i="x"></i></button></div><div id="body"></div></dialog><div id="toast" hidden role="status"></div>
-<script src="guard.js"></script><script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
-<script src="lab.js"></script><script src="strategy.js"></script><script src="decision-core.js"></script><script src="decision.js"></script><script src="capital.js"></script><script src="capital-ui.js"></script></body></html>
+<script src="safety.js"></script><script src="guard.js"></script><script src="engine.js"></script><script src="contracts.js"></script><script src="macro.js"></script><script src="data.js"></script><script src="ui.js"></script><script src="structure.js"></script><script src="chart.js"></script><script src="app.js"></script><script src="live.js"></script><script src="mt5.js"></script><script src="pro.js"></script><script src="forward.js"></script><script src="journal.js"></script>
+<script src="lab.js"></script><script src="strategy.js"></script><script src="decision-core.js"></script><script src="decision.js"></script><script src="capital.js"></script><script src="safety-ui.js"></script><script src="capital-ui.js"></script></body></html>

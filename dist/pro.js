@@ -4,7 +4,7 @@ if(!X.config(spec))spec={...X.defaults}
 let overrides=read('events',[]),fetched=read('calendar-feed',[]),liveEvents=Macro.merge(Macro.merge(Macro.schedule,fetched),overrides)
 const asset=()=>sym===GOLD
 const goldSettings=()=>ac.positions[GOLD]||ac.pending[GOLD]||spec
-const configOnly=()=>{const {contract,leverage,spread}=goldSettings();return {contract,leverage,spread:goldMode&&lastQuote?lastQuote.ask-lastQuote.bid:spread}}
+const configOnly=()=>{const {contract,leverage,spread}=goldSettings();return {contract,leverage,spread:goldMode&&lastQuote?lastQuote.ask-lastQuote.bid:spread,...(goldMode&&lastQuote?.spec?{broker:{...lastQuote.spec,contract:lastQuote.contract}}:{})}}
 const macroAt=t=>Macro.context(liveEvents,t)
 function displayMoney(x){return Number.isFinite(x)?money(x):'—'}
 function parseGold(){
@@ -52,6 +52,8 @@ function goldTicket(){
  $('ozInfo').textContent=(o.qty/100).toFixed(2)+' oz · Spread รวม '+money(Math.abs(X.pnl(o,o.e-o.dir*o.spread)))
  if(!o.qty&&mid&&followPlan&&!ctx.lock&&ok)err='งบเสี่ยงหรือ Margin ไม่พอสำหรับ 0.01 Lot'
  $('costs').innerHTML=pair('มูลค่าสัญญา',displayMoney(X.notional(o)))+pair('Margin ที่ใช้',displayMoney(X.margin(o)))+pair('เสี่ยงที่ SL',risk>0?money(risk):'—','red')+pair('กำไรที่ TP',reward>0?money(reward):'—','green')+pair('Risk / Reward',risk>0&&reward>0?'1 : '+(reward/risk).toFixed(2):'—')
+ const blocked=Safety.reason(true,goldMode,o.spread)
+ if(blocked)err=Safety.message[blocked]
  $('error').textContent=err;$('send').disabled=!!err
  $('send').textContent=(o.dir===1?'เปิด Long':'เปิด Short')+(o.limit?' Limit':'')+' · จำลอง'
 }
