@@ -9,7 +9,8 @@ from playwright.sync_api import sync_playwright
 def exercise():
     with sync_playwright() as api:
         browser = api.chromium.launch(channel="msedge", headless=True)
-        page = browser.new_page(viewport={"width": 1440, "height": 940})
+        context = browser.new_context(viewport={"width": 1440, "height": 940})
+        page = context.new_page()
         errors = []
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.set_default_timeout(12000)
@@ -18,7 +19,7 @@ def exercise():
         page.goto(url)
         page.wait_for_function("Safety.owner()")
         page.click("#safePanel summary")
-        other = page.context.new_page()
+        other = context.new_page()
         other.goto(url)
         other.wait_for_selector("#safeOther")
         assert other.locator("body").evaluate("(el)=>el.inert")
