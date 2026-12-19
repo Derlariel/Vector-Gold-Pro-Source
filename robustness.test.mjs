@@ -45,7 +45,8 @@ test('invalid public responses are rejected, with no alternate data substituted'
 })
 test('historical worker keeps sources, timeframes, and test modes separate',async()=>{
  const run=q=>runStrategy(Object.assign(Readable.from([]),{headers:{}}),new URLSearchParams({...options,mode:'preview',source:'archive',...q}))
- assert.equal((await run({})).info.source,'archive')
+ const previews=await Promise.all([run({}),run({})])
+ assert(previews.every(r=>r.info?.source==='archive'))
  for(const q of [{mode:'ensemble'},{source:'feed'},{months:12},{threshold:30},{slip:-1}]){
   assert.equal((await run(q)).error,'SETTINGS')
  }

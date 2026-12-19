@@ -1,6 +1,7 @@
 import {Worker} from 'node:worker_threads'
 import {createHash} from 'node:crypto'
 let busy=false
+const previews=new Map()
 const limit=16*1024*1024
 // The user explicitly selects this source. No credentials, uploads, or user-supplied URLs.
 const url='https://raw.githubusercontent.com/FeziweMelvin/XAUUSD-Gold-Price/310bc3cdd7e55bc338c1f55738abab92aa745d0a/XAU_1h_data.csv'
@@ -24,7 +25,6 @@ export async function publicHistory(download=fetch){
  return csv
 }
 export async function runStrategy(req,query){
- if(busy)return {error:'BUSY'}
  const source=query.get('source')
  const options={source,mode:query.get('mode')??'single'}
  const historical=['preview','walk','trees'].includes(options.mode)
@@ -47,6 +47,16 @@ export async function runStrategy(req,query){
  }
  if(!(historical?[36,48,60]:[3,6,12]).includes(options.months)||Math.max(options.spread,options.slip,options.fee)>5000)return {error:'SETTINGS'}
  if(Number(req.headers['content-length'])>limit)return {error:'TOO_LARGE'}
+ // A reload or a second tab can request the same immutable preview while the first one loads.
+ if(source==='archive'&&options.mode==='preview'){
+  if(!previews.has(options.months)){
+   const task=runWorker(options).catch(()=>({error:'FAILED'}))
+   previews.set(options.months,task)
+   task.then(report=>{if(report.error)previews.delete(options.months)})
+  }
+  return previews.get(options.months)
+ }
+ if(busy)return {error:'BUSY'}
  busy=true
  try{
   if(source==='public'){
@@ -63,6 +73,11 @@ export async function runStrategy(req,query){
    const bytes=Buffer.concat(chunks)
    options.text=bytes.toString(bytes[0]===255&&bytes[1]===254?'utf16le':'utf8')
   }
+  return await runWorker(options)
+ }catch{return {error:'FAILED'}}
+ finally{busy=false}
+}
+async function runWorker(options){
   const worker=new Worker(new URL('./strategy-worker.mjs',import.meta.url),{workerData:options,execArgv:[]})
   return await new Promise(resolve=>{
    const timer=setTimeout(()=>{finish({error:'TIMEOUT'});worker.terminate()},120000)
@@ -71,6 +86,4 @@ export async function runStrategy(req,query){
    worker.once('error',()=>finish({error:'FAILED'}))
    worker.once('exit',()=>finish({error:'FAILED'}))
   })
- }catch{return {error:'FAILED'}}
- finally{busy=false}
 }
